@@ -1,0 +1,256 @@
+<div class="page-content appointment-page">
+  <section class="welcome-row">
+    <div>
+      <p class="eyebrow">KEEP YOUR DAY BLOOMING</p>
+      <h1>Appointments <span aria-hidden="true">✦</span></h1>
+      <p class="welcome-copy">Manage bookings, availability, and your studio schedule.</p>
+    </div>
+    <button class="primary-button" type="button" (click)="openCreateDialog()">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+      Add appointment
+    </button>
+  </section>
+
+  @if (message(); as currentMessage) {
+    <div class="user-message" [class.success]="currentMessage.kind === 'success'" [class.error]="currentMessage.kind === 'error'" role="status" aria-live="polite">
+      <span>{{ currentMessage.text }}</span>
+      <button type="button" aria-label="Dismiss message" (click)="message.set(null)">×</button>
+    </div>
+  }
+
+  <section class="appointment-stats" aria-label="Appointment overview">
+    <article class="card mini-stat"><span class="stat-icon pink">▦</span><span><small>All bookings</small><strong>{{ appointments().length }}</strong></span></article>
+    <article class="card mini-stat"><span class="stat-icon green">✓</span><span><small>Confirmed</small><strong>{{ confirmedCount() }}</strong></span></article>
+    <article class="card mini-stat"><span class="stat-icon gold">◷</span><span><small>Awaiting confirmation</small><strong>{{ pendingCount() }}</strong></span></article>
+  </section>
+
+  <section class="card appointments-card">
+    <div class="management-toolbar">
+      <div class="view-switch" role="group" aria-label="Appointment view">
+        <button type="button" [class.selected]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">
+          <span aria-hidden="true">☷</span> List
+        </button>
+        <button type="button" [class.selected]="view() === 'calendar'" [attr.aria-pressed]="view() === 'calendar'" (click)="view.set('calendar')">
+          <span aria-hidden="true">▦</span> Calendar
+        </button>
+      </div>
+      @if (view() === 'list') {
+        <div class="filters">
+          <label class="search-box">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" /><path d="m13.2 13.2 4 4" /></svg>
+            <input type="search" placeholder="Search name, service..." aria-label="Search appointments" [value]="searchTerm()" (input)="setSearch($event)" />
+          </label>
+          <label class="filter-field">
+            <span class="visually-hidden">Filter by status</span>
+            <select [value]="statusFilter()" (change)="setStatusFilter($event)">
+              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+            </select>
+          </label>
+          <label class="filter-field service-filter">
+            <span class="visually-hidden">Filter by service</span>
+            <select [value]="serviceFilter()" (change)="setServiceFilter($event)">
+              <option>All services</option>
+              @for (service of services; track service) { <option [value]="service">{{ service }}</option> }
+            </select>
+          </label>
+          <label class="date-filter">
+            <span class="visually-hidden">Filter by date</span>
+            <input type="date" aria-label="Filter by date" [value]="dateFilter()" (input)="setDateFilter($event)" />
+          </label>
+          <button class="clear-filters" type="button" (click)="clearFilters()">Clear</button>
+        </div>
+      } @else {
+        <div class="calendar-controls">
+          <button class="outline-button" type="button" (click)="goToToday()">Today</button>
+          <button class="month-arrow" type="button" aria-label="Previous month" (click)="changeMonth(-1)">‹</button>
+          <strong>{{ calendarTitle() }}</strong>
+          <button class="month-arrow" type="button" aria-label="Next month" (click)="changeMonth(1)">›</button>
+        </div>
+      }
+    </div>
+
+    @if (view() === 'list') {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">CLIENT</th>
+              <th scope="col">SERVICE</th>
+              <th scope="col">DATE &amp; TIME</th>
+              <th scope="col">STAFF</th>
+              <th scope="col">STATUS</th>
+              <th scope="col" class="amount-heading">AMOUNT</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (appointment of filteredAppointments(); track appointment.id) {
+              <tr>
+                <td>
+                  <div class="client-cell">
+                    <span class="client-avatar rose">{{ initials(appointment.client) }}</span>
+                    <span><strong>{{ appointment.client }}</strong><small>{{ appointment.email }}</small></span>
+                  </div>
+                </td>
+                <td class="service-cell">{{ appointment.service }}</td>
+                <td class="time-cell"><strong>{{ formatDate(appointment.date) }}</strong><small>{{ formatTime(appointment.time) }}</small></td>
+                <td class="staff-cell">{{ appointment.staff }}</td>
+                <td><span [class]="'status-pill ' + statusTone(appointment.status)">{{ appointment.status }}</span></td>
+                <td class="amount-cell">₹{{ appointment.amount.toLocaleString('en-IN') }}</td>
+                <td>
+                  <div class="row-actions">
+                    @if (appointment.status === 'Pending') {
+                      <button class="action-link confirm-action" type="button" (click)="confirmAppointment(appointment)">Confirm</button>
+                    }
+                    @if (canManage(appointment)) {
+                      <button class="action-menu" type="button" [attr.aria-label]="'Edit ' + appointment.client + '\'s appointment'" (click)="openEditDialog(appointment)">Edit</button>
+                      <button class="action-menu" type="button" [attr.aria-label]="'Reschedule ' + appointment.client + '\'s appointment'" (click)="openRescheduleDialog(appointment)">Reschedule</button>
+                      <button class="action-menu cancel-action" type="button" [attr.aria-label]="'Cancel ' + appointment.client + '\'s appointment'" (click)="requestCancellation(appointment)">Cancel</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td class="empty-state" colspan="7">No appointments match these filters. Try changing your search or add a booking.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="table-footer">
+        <span>Showing <strong>{{ filteredAppointments().length }}</strong> of {{ appointments().length }} appointments</span>
+        <span>Sample data · Changes are stored for this session</span>
+      </footer>
+    } @else {
+      <div class="calendar-wrap">
+        <div class="weekday-row">
+          @for (weekday of weekdays; track weekday) { <span>{{ weekday }}</span> }
+        </div>
+        <div class="calendar-grid">
+          @for (day of calendarDays(); track day.date) {
+            <button class="calendar-day" type="button" [class.outside-month]="!day.inCurrentMonth" [class.current-day]="day.isToday" [attr.aria-label]="formatDate(day.date) + ', ' + day.appointments.length + ' appointments'" (click)="showDay(day.date)">
+              <span class="day-number">{{ day.day }}</span>
+              @for (appointment of day.appointments.slice(0, 2); track appointment.id) {
+                <span class="calendar-event" [class]="'calendar-event ' + statusTone(appointment.status)">{{ appointment.time }} · {{ appointment.client }}</span>
+              }
+              @if (day.appointments.length > 2) { <span class="more-events">+{{ day.appointments.length - 2 }} more</span> }
+            </button>
+          }
+        </div>
+        <p class="calendar-hint">Select a day to see its appointments.</p>
+      </div>
+    }
+  </section>
+
+  <footer class="page-footer">
+    <span>© 2024 Nail Bloom by Sneha Deolay</span>
+    <span>Made with <span class="footer-heart" aria-label="love">♥</span> for beautiful nails</span>
+  </footer>
+</div>
+
+@if (dialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section class="appointment-dialog" role="dialog" aria-modal="true" aria-labelledby="appointment-dialog-title" (click)="$event.stopPropagation()">
+      <header class="dialog-heading">
+        <div>
+          <p class="eyebrow">NAIL BLOOM STUDIO</p>
+          <h2 id="appointment-dialog-title">
+            @switch (dialogMode()) {
+              @case ('create') { Add appointment }
+              @case ('edit') { Edit appointment }
+              @case ('reschedule') { Reschedule appointment }
+            }
+          </h2>
+        </div>
+        <button class="dialog-close" type="button" aria-label="Close appointment form" (click)="closeDialog()">×</button>
+      </header>
+
+      <form [formGroup]="appointmentForm" (ngSubmit)="saveAppointment()" novalidate>
+        @if (dialogMode() !== 'reschedule') {
+          <div class="form-grid">
+            <label class="form-field">
+              <span>Client name <b>*</b></span>
+              <input type="text" formControlName="client" autocomplete="name" required />
+              @if (appointmentForm.controls.client.touched && appointmentForm.controls.client.invalid) { <small class="field-error">Enter a client name (at least 2 characters).</small> }
+            </label>
+            <label class="form-field">
+              <span>Email address <b>*</b></span>
+              <input type="email" formControlName="email" autocomplete="email" required />
+              @if (appointmentForm.controls.email.touched && appointmentForm.controls.email.invalid) { <small class="field-error">Enter a valid email address.</small> }
+            </label>
+            <label class="form-field">
+              <span>Phone number <b>*</b></span>
+              <input type="tel" formControlName="phone" autocomplete="tel" required />
+              @if (appointmentForm.controls.phone.touched && appointmentForm.controls.phone.invalid) { <small class="field-error">Enter a phone number.</small> }
+            </label>
+            <label class="form-field">
+              <span>Service <b>*</b></span>
+              <select formControlName="service" required>
+                <option value="" disabled>Select a service</option>
+                @for (service of services; track service) { <option [value]="service">{{ service }}</option> }
+              </select>
+              @if (appointmentForm.controls.service.touched && appointmentForm.controls.service.invalid) { <small class="field-error">Choose a service.</small> }
+            </label>
+          </div>
+        }
+
+        <div class="form-grid schedule-fields">
+          <label class="form-field">
+            <span>Date <b>*</b></span>
+            <input type="date" formControlName="date" required />
+            @if (appointmentForm.controls.date.touched && appointmentForm.controls.date.invalid) { <small class="field-error">Choose an appointment date.</small> }
+          </label>
+          <label class="form-field">
+            <span>Time <b>*</b></span>
+            <input type="time" formControlName="time" required />
+            @if (appointmentForm.controls.time.touched && appointmentForm.controls.time.invalid) { <small class="field-error">Choose an appointment time.</small> }
+          </label>
+          @if (dialogMode() !== 'reschedule') {
+            <label class="form-field">
+              <span>Staff member <b>*</b></span>
+              <select formControlName="staff" required>
+                <option value="" disabled>Select a staff member</option>
+                @for (staff of staffMembers; track staff) { <option [value]="staff">{{ staff }}</option> }
+              </select>
+              @if (appointmentForm.controls.staff.touched && appointmentForm.controls.staff.invalid) { <small class="field-error">Choose a staff member.</small> }
+            </label>
+            <label class="form-field">
+              <span>Amount (₹) <b>*</b></span>
+              <input type="number" formControlName="amount" min="0" step="50" required />
+              @if (appointmentForm.controls.amount.touched && appointmentForm.controls.amount.invalid) { <small class="field-error">Enter an amount of zero or more.</small> }
+            </label>
+          }
+        </div>
+
+        @if (dialogMode() !== 'reschedule') {
+          <label class="form-field notes-field">
+            <span>Notes <small>(optional)</small></span>
+            <textarea formControlName="notes" rows="3" placeholder="Any preferences or details for this visit"></textarea>
+          </label>
+        }
+        @if (message(); as currentMessage) {
+          @if (currentMessage.kind === 'error') { <p class="form-message" role="alert">{{ currentMessage.text }}</p> }
+        }
+        <footer class="dialog-actions">
+          <button class="outline-button" type="button" (click)="closeDialog()">Close</button>
+          <button class="primary-button" type="submit">
+            @if (dialogMode() === 'reschedule') { Save new time } @else { Save appointment }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (cancelTarget(); as appointment) {
+  <div class="dialog-backdrop" (click)="closeCancellation()">
+    <section class="confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cancel-dialog-title" (click)="$event.stopPropagation()">
+      <div class="cancel-icon" aria-hidden="true">!</div>
+      <h2 id="cancel-dialog-title">Cancel this appointment?</h2>
+      <p>{{ appointment.client }}’s {{ appointment.service }} appointment on {{ formatDate(appointment.date) }} at {{ formatTime(appointment.time) }} will be marked as cancelled.</p>
+      <div class="dialog-actions">
+        <button class="outline-button" type="button" (click)="closeCancellation()">Keep appointment</button>
+        <button class="danger-button" type="button" (click)="cancelAppointment()">Yes, cancel</button>
+      </div>
+    </section>
+  </div>
+}

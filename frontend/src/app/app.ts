@@ -1,4 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
+import { AppointmentManagement } from './components/appointment-management/appointment-management';
 import { AdminSidebar } from './components/admin-sidebar/admin-sidebar';
 import { RevenueChart } from './components/revenue-chart/revenue-chart';
 import { StatCard } from './components/stat-card/stat-card';
@@ -19,13 +20,15 @@ interface Appointment {
 
 @Component({
   selector: 'app-root',
-  imports: [AdminSidebar, RevenueChart, StatCard],
+  imports: [AdminSidebar, AppointmentManagement, RevenueChart, StatCard],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
 export class App {
   protected readonly sidebarOpen = signal(false);
   protected readonly searchTerm = signal('');
+  protected readonly activeSection = signal('Overview');
+  protected readonly appointmentView = signal<'list' | 'calendar'>('list');
 
   protected readonly appointments: Appointment[] = [
     {
@@ -76,6 +79,20 @@ export class App {
 
   protected closeSidebar(): void {
     this.sidebarOpen.set(false);
+  }
+
+  protected navigateTo(section: string): void {
+    if (section === 'Overview') {
+      this.activeSection.set('Overview');
+    } else if (section === 'Appointments') {
+      this.activeSection.set('Appointments');
+      this.appointmentView.set('list');
+    } else if (section === 'Calendar') {
+      this.activeSection.set('Calendar');
+      this.appointmentView.set('calendar');
+    }
+
+    this.closeSidebar();
   }
 
   protected updateSearch(event: Event): void {

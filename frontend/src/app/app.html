@@ -1,7 +1,9 @@
 <div class="dashboard-shell">
   <app-admin-sidebar
     [mobileOpen]="sidebarOpen()"
+    [activeItem]="activeSection()"
     (closeMenu)="closeSidebar()"
+    (navigateTo)="navigateTo($event)"
   />
   @if (sidebarOpen()) {
     <button
@@ -26,7 +28,7 @@
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <div class="breadcrumb"><span>Workspace</span><span class="crumb-divider">/</span><strong>Overview</strong></div>
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-divider">/</span><strong>{{ activeSection() }}</strong></div>
       </div>
       <div class="topbar-actions">
         <span class="today-label">Monday, 24 June 2024</span>
@@ -46,6 +48,9 @@
       </div>
     </header>
 
+    @if (activeSection() === 'Appointments' || activeSection() === 'Calendar') {
+      <app-appointment-management [initialView]="appointmentView()" />
+    } @else {
     <div class="page-content" id="dashboard">
       <section class="welcome-row">
         <div>
@@ -53,7 +58,7 @@
           <h1>Good morning, Sneha <span aria-hidden="true">✦</span></h1>
           <p class="welcome-copy">Here’s what’s happening at your studio today.</p>
         </div>
-        <button class="primary-button" type="button">
+        <button class="primary-button" type="button" (click)="navigateTo('Appointments')">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
           New appointment
         </button>
@@ -190,5 +195,6 @@
         <span>Made with <span class="footer-heart" aria-label="love">♥</span> for beautiful nails</span>
       </footer>
     </div>
+    }
   </main>
 </div>

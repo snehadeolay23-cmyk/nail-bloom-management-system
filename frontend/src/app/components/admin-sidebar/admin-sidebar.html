@@ -21,10 +21,10 @@
     @for (item of navigation; track item.label) {
       <button
         class="nav-item"
-        [class.active]="item.active"
-        [attr.aria-current]="item.active ? 'page' : null"
+        [class.active]="activeItem() === item.label"
+        [attr.aria-current]="activeItem() === item.label ? 'page' : null"
         type="button"
-        (click)="onNavigate()"
+        (click)="onNavigate(item.label)"
       >
         <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
         <span>{{ item.label }}</span>

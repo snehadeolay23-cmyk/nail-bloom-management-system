@@ -1,0 +1,60 @@
+<aside class="sidebar" [class.mobile-open]="mobileOpen()" aria-label="Main navigation">
+  <div class="brand">
+    <img class="brand-logo" src="nail-bloom-logo.jpg" alt="Nail Bloom by Sneha Deolay logo" />
+    <div class="brand-name">
+      <strong>nail bloom</strong>
+      <span>BY SNEHA DEOLAY</span>
+    </div>
+    <button class="close-menu" type="button" aria-label="Close navigation menu" (click)="onNavigate()">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+    </button>
+  </div>
+
+  <div class="studio-switcher">
+    <span class="studio-icon" aria-hidden="true">NB</span>
+    <span class="studio-copy"><strong>Nail Bloom Studio</strong><small>Indiranagar, Bengaluru</small></span>
+    <span class="switcher-chevron" aria-hidden="true">⌄</span>
+  </div>
+
+  <p class="nav-label">MENU</p>
+  <nav class="navigation">
+    @for (item of navigation; track item.label) {
+      <button
+        class="nav-item"
+        [class.active]="item.active"
+        [attr.aria-current]="item.active ? 'page' : null"
+        type="button"
+        (click)="onNavigate()"
+      >
+        <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.label }}</span>
+        @if (item.label === 'Appointments') {
+          <span class="nav-count">8</span>
+        }
+      </button>
+    }
+  </nav>
+
+  <p class="nav-label management-label">MANAGEMENT</p>
+  <nav class="navigation">
+    @for (item of management; track item.label) {
+      <button class="nav-item" type="button" (click)="onNavigate()">
+        <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
+        <span>{{ item.label }}</span>
+      </button>
+    }
+  </nav>
+
+  <div class="sidebar-spacer"></div>
+  <div class="help-card">
+    <span class="help-sparkle" aria-hidden="true">✦</span>
+    <strong>Need a little help?</strong>
+    <p>We’re here to help your business bloom.</p>
+    <button type="button">Visit help center <span aria-hidden="true">→</span></button>
+  </div>
+  <div class="sidebar-profile">
+    <span class="profile-avatar">SD</span>
+    <span><strong>Sneha Deolay</strong><small>Studio owner</small></span>
+    <span class="profile-more" aria-hidden="true">•••</span>
+  </div>
+</aside>

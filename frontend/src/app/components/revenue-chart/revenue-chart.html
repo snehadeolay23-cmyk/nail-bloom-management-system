@@ -1,0 +1,45 @@
+<article class="card revenue-card">
+  <div class="card-heading">
+    <div>
+      <p class="eyebrow">YOUR STUDIO AT A GLANCE</p>
+      <h2>Revenue overview</h2>
+    </div>
+    <button class="range-button" type="button" aria-label="Revenue chart period: last 6 months">
+      Last 6 months
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+    </button>
+  </div>
+  <div class="revenue-total">
+    <strong>₹2,84,650</strong>
+    <span><i aria-hidden="true">↗</i> 8.2% <small>vs last period</small></span>
+  </div>
+  <div class="chart-wrap">
+    <svg class="revenue-chart" viewBox="0 0 720 230" role="img" aria-label="Monthly revenue chart showing a steady increase from January to June">
+      <defs>
+        <linearGradient id="revenueFill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stop-color="#f3b4b4" stop-opacity=".32" />
+          <stop offset="100%" stop-color="#f3b4b4" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <g class="grid-lines">
+        <path d="M48 22H704M48 67H704M48 112H704M48 157H704M48 202H704" />
+      </g>
+      <g class="axis-labels">
+        <text x="0" y="26">₹60k</text><text x="0" y="71">₹45k</text><text x="0" y="116">₹30k</text><text x="0" y="161">₹15k</text><text x="0" y="206">₹0</text>
+      </g>
+      <path class="area" d="M58 157 C98 150 133 135 176 142 S252 116 294 124 S370 86 412 103 S488 72 530 82 S606 47 648 39 L648 202 L58 202 Z" />
+      <path class="line" d="M58 157 C98 150 133 135 176 142 S252 116 294 124 S370 86 412 103 S488 72 530 82 S606 47 648 39" />
+      <g class="chart-points">
+        <circle cx="58" cy="157" r="4" /><circle cx="176" cy="142" r="4" />
+        <circle cx="294" cy="124" r="4" /><circle cx="412" cy="103" r="4" />
+        <circle cx="530" cy="82" r="4" /><circle class="current-point" cx="648" cy="39" r="5" />
+      </g>
+      <g class="month-labels">
+        @for (month of months; track month; let i = $index) {
+          <text [attr.x]="58 + i * 118" y="224">{{ month }}</text>
+        }
+      </g>
+    </svg>
+  </div>
+  <div class="chart-legend"><span></span>Monthly revenue</div>
+</article>

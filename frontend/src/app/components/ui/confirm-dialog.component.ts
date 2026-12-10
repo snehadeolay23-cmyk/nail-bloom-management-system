@@ -1,10 +1,11 @@
 import { Component, HostListener, input, output } from '@angular/core';
+import { DialogFocusDirective } from './dialog-focus.directive';
 import { LucideIcon } from './lucide-icon.component';
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [LucideIcon],
+  imports: [LucideIcon, DialogFocusDirective],
   template: `
     @if (open()) {
       <div class="nb-modal-backdrop" (click)="cancelled.emit()">
@@ -13,6 +14,7 @@ import { LucideIcon } from './lucide-icon.component';
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="nb-confirm-title"
+          appDialogFocus
           (click)="$event.stopPropagation()"
         >
           <div class="confirm-badge" aria-hidden="true">

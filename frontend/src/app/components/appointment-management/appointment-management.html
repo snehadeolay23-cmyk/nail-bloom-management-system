@@ -70,6 +70,11 @@
               [value]="searchTerm()"
               (input)="setSearch($event)"
             />
+            @if (searchTerm()) {
+              <button type="button" class="search-clear-btn" aria-label="Clear appointment search" (click)="searchTerm.set('')">
+                <app-lucide-icon name="x" [size]="14" />
+              </button>
+            }
           </label>
 
           <label>
@@ -162,9 +167,10 @@
                       <button
                         class="nb-btn nb-btn-soft nb-btn-sm"
                         type="button"
+                        [disabled]="api.isBusy(appt.id)"
                         (click)="quickConfirm(appt)"
                       >
-                        Confirm
+                        {{ api.isBusy(appt.id) ? 'Confirming...' : 'Confirm' }}
                       </button>
                     }
                     <button
@@ -206,7 +212,23 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" class="empty-state">No appointments match these filters. Try adjusting your timeframe or add a new booking.</td>
+                <td colspan="8" class="empty-state">
+                  <div class="empty-inline-actions">
+                    <span>
+                      @if (dateFilter(); as selectedDate) {
+                        No appointments scheduled on {{ formatDate(selectedDate) }}.
+                      } @else {
+                        No appointments match these filters. Try adjusting your timeframe or add a new booking.
+                      }
+                    </span>
+                    @if (dateFilter(); as selectedDate) {
+                      <button class="nb-btn nb-btn-primary nb-btn-sm" type="button" (click)="openCreateForDate(selectedDate)">
+                        <app-lucide-icon name="calendar-plus" [size]="15" />
+                        <span>Schedule on {{ formatDate(selectedDate) }}</span>
+                      </button>
+                    }
+                  </div>
+                </td>
               </tr>
             }
           </tbody>
@@ -234,16 +256,29 @@
             </div>
             <div class="mobile-actions">
               @if (appt.status === 'PENDING') {
-                <button class="nb-btn nb-btn-soft nb-btn-sm" type="button" (click)="quickConfirm(appt)">Confirm</button>
+                <button class="nb-btn nb-btn-soft nb-btn-sm" type="button" [disabled]="api.isBusy(appt.id)" (click)="quickConfirm(appt)">
+                  {{ api.isBusy(appt.id) ? 'Confirming...' : 'Confirm' }}
+                </button>
               }
               <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="openEditDialog(appt, 'edit')">Edit</button>
               @if (canManage(appt)) {
+                <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="openEditDialog(appt, 'reschedule')">Reschedule</button>
                 <button class="nb-btn nb-btn-ghost nb-btn-sm" type="button" (click)="confirmAction.set({ kind: 'cancel', appointment: appt })">Cancel</button>
               }
+              <button class="nb-btn nb-btn-ghost nb-btn-sm" type="button" (click)="confirmAction.set({ kind: 'delete', appointment: appt })">Delete</button>
             </div>
           </article>
         } @empty {
-          <div class="nb-empty-state">No appointments match these filters.</div>
+          <div class="nb-empty-state">
+            @if (dateFilter(); as selectedDate) {
+              <p>No appointments scheduled on {{ formatDate(selectedDate) }}.</p>
+              <button class="nb-btn nb-btn-primary nb-btn-sm" type="button" (click)="openCreateForDate(selectedDate)">
+                Schedule on {{ formatDate(selectedDate) }}
+              </button>
+            } @else {
+              No appointments match these filters.
+            }
+          </div>
         }
       </div>
 
@@ -290,6 +325,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="appointment-dialog-title"
+      appDialogFocus
       (click)="$event.stopPropagation()"
     >
       <header class="nb-dialog-header">

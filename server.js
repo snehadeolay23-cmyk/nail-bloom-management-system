@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -10,6 +11,23 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const DIST_DIR = path.join(__dirname, 'frontend', 'dist', 'frontend', 'browser');
+const DATA_DIR = path.resolve(os.tmpdir(), 'nail-bloom-studio-data');
+const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
+const CLIENT_WORKS_FILE = path.resolve(DATA_DIR, 'client-works.json');
+const STUDIO_REVIEWS_FILE = path.resolve(DATA_DIR, 'studio-reviews.json');
+const REVIEW_COOKIE_SECRET = process.env.REVIEW_COOKIE_SECRET || crypto.randomBytes(32).toString('hex');
+const REVIEW_SID_COOKIE = 'nb_rev_sid';
+const REVIEW_VIEWER_COOKIE = 'nb_rev_viewer';
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const VALID_WORK_CATEGORIES = new Set([
+  'Gel Art',
+  'Soft Gel',
+  'Poly Gel',
+  'Bridal',
+  'Chrome',
+  'Nail Care',
+]);
+const SAFE_MEDIA_FILE_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
 
 const VALID_STATUSES = new Set([
   'PENDING',
@@ -40,6 +58,8 @@ const staffMembers = new Map();
 const availabilities = new Map();
 const appointments = new Map();
 const payments = new Map();
+const clientWorks = new Map();
+const studioReviews = new Map();
 
 function isoAtOffset(dayOffset, hour, minute) {
   const now = new Date();
@@ -375,6 +395,402 @@ function seedData() {
 
 seedData();
 
+function ensureUploadDirs() {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
+function detectImageType(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { ext: 'jpg', mime: 'image/jpeg' };
+  }
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return { ext: 'png', mime: 'image/png' };
+  }
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { ext: 'webp', mime: 'image/webp' };
+  }
+  return null;
+}
+
+function resolveConfinedUploadPath(filename) {
+  if (typeof filename !== 'string' || !SAFE_MEDIA_FILE_REGEX.test(filename)) {
+    return null;
+  }
+  const resolved = path.resolve(UPLOADS_DIR, filename);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+    return null;
+  }
+  return resolved;
+}
+
+function persistClientWorks() {
+  try {
+    ensureUploadDirs();
+    const list = Array.from(clientWorks.values());
+    fs.writeFileSync(CLIENT_WORKS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to persist client works:', err);
+  }
+}
+
+function seedClientWorks() {
+  ensureUploadDirs();
+  if (fs.existsSync(CLIENT_WORKS_FILE)) {
+    try {
+      const raw = fs.readFileSync(CLIENT_WORKS_FILE, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        for (const item of parsed) {
+          if (item && typeof item.id === 'string') {
+            clientWorks.set(item.id, item);
+          }
+        }
+        return;
+      }
+    } catch (err) {
+      console.warn('Could not read saved client works; re-seeding defaults:', err);
+    }
+  }
+
+  const today = (daysAgo) => {
+    const d = new Date(Date.now() - daysAgo * 86_400_000);
+    return d.toISOString().slice(0, 10);
+  };
+
+  const defaults = [
+    {
+      id: 'cw-0001-rosewater-botanical',
+      title: 'Rosewater Botanical & Foil Accent',
+      category: 'Gel Art',
+      artistName: 'Sneha Deolay',
+      clientName: 'Priya S.',
+      serviceName: 'Gel Polish with Nail Art',
+      nailShape: 'Soft Almond',
+      shadeNotes: 'Rosewater Blush · Champagne Gold Leaf',
+      caption: 'Fresh client set from this week featuring hand-painted micro florals over sheer rosewater builder gel.',
+      capturedDate: today(1),
+      imageUrl: 'images/look_botanical_gel_art_1796897063102.jpg',
+      isUploaded: false,
+      createdAt: new Date(Date.now() - 1 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'cw-0002-milky-pearl-extensions',
+      title: 'Iridescent Milky Pearl Extensions',
+      category: 'Soft Gel',
+      artistName: 'Riya Verma',
+      clientName: 'Aanya M.',
+      serviceName: 'Soft Gel Nail Extensions',
+      nailShape: 'Tapered Almond',
+      shadeNotes: 'Warm Ivory · Porcelain Pearl Glaze',
+      caption: 'Featherlight soak-off soft gel extensions with a mirror pearl burnish for an everyday luminous sheen.',
+      capturedDate: today(2),
+      imageUrl: 'images/look_soft_gel_extensions_1796897063111.jpg',
+      isUploaded: false,
+      createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'cw-0003-rosewood-micro-french',
+      title: 'Rosewood Micro-French Sculpt',
+      category: 'Poly Gel',
+      artistName: 'Anika Nair',
+      clientName: 'Mira P.',
+      serviceName: 'Poly Gel Nails',
+      nailShape: 'Soft Squoval',
+      shadeNotes: 'Natural Blush Base · Deep Plum Tip',
+      caption: 'Paper-form poly gel overlay finished with razor-thin 1mm rosewood smile lines and ultra-gloss top seal.',
+      capturedDate: today(4),
+      imageUrl: 'images/look_poly_gel_french_1796897065793.jpg',
+      isUploaded: false,
+      createdAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'cw-0004-bridal-champagne-pearl',
+      title: 'Champagne Organza Bridal Trial',
+      category: 'Bridal',
+      artistName: 'Sneha Deolay',
+      clientName: 'Kavya I.',
+      serviceName: 'Soft Gel Nail Extensions',
+      nailShape: 'Classic Almond',
+      shadeNotes: 'Champagne Veil · Gilded Micro Pearl',
+      caption: 'Custom bridal trousseau trial pairing sheer champagne velvet shimmer with recessed freshwater pearls.',
+      capturedDate: today(6),
+      imageUrl: 'images/look_bridal_pearl_set_1796897063574.jpg',
+      isUploaded: false,
+      createdAt: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+    },
+  ];
+
+  for (const item of defaults) {
+    clientWorks.set(item.id, item);
+  }
+  persistClientWorks();
+}
+
+seedClientWorks();
+
+function persistStudioReviews() {
+  try {
+    ensureUploadDirs();
+    const list = Array.from(studioReviews.values());
+    fs.writeFileSync(STUDIO_REVIEWS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to persist studio reviews:', err);
+  }
+}
+
+function seedStudioReviews() {
+  ensureUploadDirs();
+  if (fs.existsSync(STUDIO_REVIEWS_FILE)) {
+    try {
+      const raw = fs.readFileSync(STUDIO_REVIEWS_FILE, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        for (const item of parsed) {
+          if (item && typeof item.id === 'string') {
+            studioReviews.set(item.id, item);
+          }
+        }
+        return;
+      }
+    } catch (err) {
+      console.warn('Could not read saved studio reviews; re-seeding defaults:', err);
+    }
+  }
+
+  const daysAgoIso = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+  const defaults = [
+    {
+      id: 'rev-0001-priya-botanical',
+      authorName: 'Priya Sharma',
+      serviceName: 'Gel Polish with Nail Art',
+      artistName: 'Sneha Deolay',
+      rating: 5,
+      headline: 'Zero lifting after three full weeks',
+      comment:
+        'Sneha took so much care with my cuticles and painted delicate botanicals over sheer rosewater gel. Still glossy and chip-free three weeks later.',
+      ownerSid: 'seeded-studio-owner-1',
+      ownerViewerMode: 'author',
+      createdAt: daysAgoIso(2),
+      updatedAt: daysAgoIso(2),
+    },
+    {
+      id: 'rev-0002-kavya-bridal',
+      authorName: 'Kavya Iyer',
+      serviceName: 'Soft Gel Nail Extensions',
+      artistName: 'Sneha Deolay',
+      rating: 5,
+      headline: 'Dream champagne pearls for my sangeet',
+      comment:
+        'Booked a bridal trial before the wedding week and felt completely pampered. The champagne shimmer matched my ivory lehenga effortlessly.',
+      ownerSid: 'seeded-studio-owner-2',
+      ownerViewerMode: 'author',
+      createdAt: daysAgoIso(5),
+      updatedAt: daysAgoIso(5),
+    },
+    {
+      id: 'rev-0003-aanya-milky',
+      authorName: 'Aanya Mehta',
+      serviceName: 'Soft Gel Nail Extensions',
+      artistName: 'Riya Verma',
+      rating: 4,
+      headline: 'Featherlight soft gel extensions',
+      comment:
+        'Super gentle soak-off removal of my previous set and featherlight almond tips. Loved the warm ivory pearl finish.',
+      ownerSid: 'seeded-studio-owner-3',
+      ownerViewerMode: 'author',
+      createdAt: daysAgoIso(9),
+      updatedAt: daysAgoIso(9),
+    },
+    {
+      id: 'rev-0004-mira-polygel',
+      authorName: 'Mira Patel',
+      serviceName: 'Poly Gel Nails',
+      artistName: 'Anika Nair',
+      rating: 5,
+      headline: 'Crisp micro-French symmetry',
+      comment:
+        'Anika’s paper-form poly gel sculpting feels completely natural while typing all day. The rosewood micro-French smile line is razor sharp.',
+      ownerSid: 'seeded-studio-owner-4',
+      ownerViewerMode: 'author',
+      createdAt: daysAgoIso(14),
+      updatedAt: daysAgoIso(14),
+    },
+  ];
+
+  for (const item of defaults) {
+    studioReviews.set(item.id, item);
+  }
+  persistStudioReviews();
+}
+
+seedStudioReviews();
+
+function signTokenValue(value) {
+  const sig = crypto.createHmac('sha256', REVIEW_COOKIE_SECRET).update(value).digest('base64url');
+  return `${value}.${sig}`;
+}
+
+function verifySignedTokenValue(raw) {
+  if (typeof raw !== 'string') return null;
+  const dotIdx = raw.lastIndexOf('.');
+  if (dotIdx <= 0) return null;
+  const value = raw.slice(0, dotIdx);
+  const providedSig = raw.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac('sha256', REVIEW_COOKIE_SECRET)
+    .update(value)
+    .digest('base64url');
+  const a = Buffer.from(providedSig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return null;
+  }
+  return value;
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie;
+  const result = {};
+  if (!header || typeof header !== 'string') return result;
+  for (const part of header.split(';')) {
+    const eq = part.indexOf('=');
+    if (eq <= 0) continue;
+    const key = part.slice(0, eq).trim();
+    const val = part.slice(eq + 1).trim();
+    try {
+      result[key] = decodeURIComponent(val);
+    } catch {
+      result[key] = val;
+    }
+  }
+  return result;
+}
+
+function isHttpsRequest(req) {
+  return Boolean(req.secure || req.get('x-forwarded-proto') === 'https');
+}
+
+function appendSignedCookie(res, req, name, value, maxAgeSeconds = 30 * 24 * 60 * 60) {
+  const signed = signTokenValue(value);
+  const attrs = [
+    `${name}=${encodeURIComponent(signed)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttpsRequest(req)) {
+    attrs.push('SameSite=None', 'Secure', 'Partitioned');
+  } else {
+    attrs.push('SameSite=Lax');
+  }
+  const existing = res.getHeader('Set-Cookie');
+  const nextCookie = attrs.join('; ');
+  if (!existing) {
+    res.setHeader('Set-Cookie', nextCookie);
+  } else if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing, nextCookie]);
+  } else {
+    res.setHeader('Set-Cookie', [String(existing), nextCookie]);
+  }
+}
+
+function getReviewSession(req, res, { createIfMissing = false } = {}) {
+  const cookies = parseCookies(req);
+  let sid = verifySignedTokenValue(cookies[REVIEW_SID_COOKIE]);
+  if (!sid && createIfMissing) {
+    sid = crypto.randomUUID();
+    appendSignedCookie(res, req, REVIEW_SID_COOKIE, sid);
+  }
+  const viewerRaw = verifySignedTokenValue(cookies[REVIEW_VIEWER_COOKIE]);
+  const viewerMode = viewerRaw === 'other' ? 'other' : 'author';
+  return { sid, viewerMode };
+}
+
+function verifyMutationOrigin(req) {
+  if (req.get('x-requested-with') === 'XMLHttpRequest') {
+    return true;
+  }
+  const origin = req.get('origin');
+  const expectedHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+  if (origin && expectedHost) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost === expectedHost) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function toReviewResponse(review, session) {
+  const canEdit = Boolean(
+    session?.sid &&
+    session.viewerMode === 'author' &&
+    review.ownerSid === session.sid
+  );
+  return {
+    id: review.id,
+    authorName: review.authorName,
+    serviceName: review.serviceName,
+    artistName: review.artistName,
+    rating: review.rating,
+    headline: review.headline,
+    comment: review.comment,
+    createdAt: review.createdAt,
+    updatedAt: review.updatedAt,
+    isEdited: review.updatedAt !== review.createdAt,
+    canEdit,
+  };
+}
+
+function validateReviewPayload(body) {
+  const authorName = typeof body?.authorName === 'string' ? body.authorName.trim() : '';
+  const serviceName = typeof body?.serviceName === 'string' ? body.serviceName.trim().slice(0, 80) : '';
+  const artistName = typeof body?.artistName === 'string' ? body.artistName.trim().slice(0, 60) : '';
+  const headline = typeof body?.headline === 'string' ? body.headline.trim().slice(0, 90) : '';
+  const comment = typeof body?.comment === 'string' ? body.comment.trim() : '';
+  const rawRating = Number(body?.rating);
+  const rating = Number.isInteger(rawRating) ? rawRating : NaN;
+
+  const fieldErrors = {};
+  if (authorName.length < 2 || authorName.length > 50) {
+    fieldErrors.authorName = 'must be between 2 and 50 characters';
+  }
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    fieldErrors.rating = 'must be a rating from 1 to 5';
+  }
+  if (comment.length < 8 || comment.length > 600) {
+    fieldErrors.comment = 'must be between 8 and 600 characters';
+  }
+
+  return {
+    fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : null,
+    clean: {
+      authorName,
+      serviceName: serviceName || 'Studio Manicure',
+      artistName: artistName || 'Nail Bloom Team',
+      rating,
+      headline,
+      comment,
+    },
+  };
+}
+
 function apiError(res, status, error, message, fieldErrors = null) {
   return res.status(status).json({
     timestamp: new Date().toISOString(),
@@ -572,7 +988,93 @@ function syncAppointmentPayment(appt, body) {
 }
 
 const app = express();
-app.use(express.json());
+app.set('trust proxy', 1);
+
+// Dedicated upload route mounted before the stricter 256kb global JSON limit
+app.post('/api/client-works', express.json({ limit: '8mb' }), (req, res) => {
+  const body = req.body ?? {};
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const category = typeof body.category === 'string' ? body.category.trim() : '';
+  const artistName = typeof body.artistName === 'string' ? body.artistName.trim() : '';
+  const clientName = typeof body.clientName === 'string' ? body.clientName.trim().slice(0, 60) : '';
+  const serviceName = typeof body.serviceName === 'string' ? body.serviceName.trim().slice(0, 80) : '';
+  const nailShape = typeof body.nailShape === 'string' && body.nailShape.trim()
+    ? body.nailShape.trim().slice(0, 40)
+    : 'Soft Almond';
+  const shadeNotes = typeof body.shadeNotes === 'string' ? body.shadeNotes.trim().slice(0, 160) : '';
+  const caption = typeof body.caption === 'string' ? body.caption.trim().slice(0, 300) : '';
+  const rawDate = typeof body.capturedDate === 'string' ? body.capturedDate.trim() : '';
+  const capturedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? rawDate
+    : new Date().toISOString().slice(0, 10);
+  const imageDataUrl = typeof body.imageDataUrl === 'string' ? body.imageDataUrl.trim() : '';
+
+  const fieldErrors = {};
+  if (title.length < 2 || title.length > 80) {
+    fieldErrors.title = 'must be between 2 and 80 characters';
+  }
+  if (!VALID_WORK_CATEGORIES.has(category)) {
+    fieldErrors.category = 'must be a valid nail studio category';
+  }
+  if (artistName.length < 2 || artistName.length > 60) {
+    fieldErrors.artistName = 'must be between 2 and 60 characters';
+  }
+  const dataUrlMatch = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(imageDataUrl);
+  if (!dataUrlMatch) {
+    fieldErrors.imageDataUrl = 'must be a JPEG, PNG, or WebP photo';
+  }
+  if (Object.keys(fieldErrors).length > 0) {
+    return apiError(res, 400, 'Bad Request', 'Please check the uploaded work details.', fieldErrors);
+  }
+
+  let buffer;
+  try {
+    buffer = Buffer.from(dataUrlMatch[2].replace(/\s+/g, ''), 'base64');
+  } catch {
+    return apiError(res, 400, 'Bad Request', 'Invalid image encoding.');
+  }
+
+  if (!buffer.length || buffer.length > MAX_UPLOAD_BYTES) {
+    return apiError(res, 400, 'Bad Request', 'Uploaded photo must be smaller than 5 MB.');
+  }
+
+  const detected = detectImageType(buffer);
+  if (!detected) {
+    return apiError(res, 400, 'Bad Request', 'Uploaded file content must be a valid JPEG, PNG, or WebP image.');
+  }
+
+  const id = crypto.randomUUID();
+  const filename = `${id}.${detected.ext}`;
+  const targetPath = resolveConfinedUploadPath(filename);
+  if (!targetPath) {
+    return apiError(res, 400, 'Bad Request', 'Invalid media target.');
+  }
+
+  ensureUploadDirs();
+  fs.writeFileSync(targetPath, buffer);
+
+  const record = {
+    id,
+    title,
+    category,
+    artistName,
+    clientName,
+    serviceName: serviceName || 'Gel Polish with Nail Art',
+    nailShape,
+    shadeNotes,
+    caption: caption || `Fresh ${category.toLowerCase()} set completed by ${artistName}.`,
+    capturedDate,
+    imageUrl: `/api/client-works/media/${filename}`,
+    isUploaded: true,
+    createdAt: new Date().toISOString(),
+  };
+
+  clientWorks.set(record.id, record);
+  persistClientWorks();
+  return res.status(201).json(record);
+});
+
+app.use(express.json({ limit: '256kb' }));
 
 // Health endpoints
 app.get(['/api/health', '/actuator/health'], (_req, res) => {
@@ -1039,6 +1541,163 @@ app.patch('/api/payments/:id', (req, res) => {
   };
   payments.set(updated.id, updated);
   return res.json(toPaymentResponse(updated));
+});
+
+// Latest Client Work Library
+app.get('/api/client-works', (_req, res) => {
+  const list = Array.from(clientWorks.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+  res.json(list);
+});
+
+app.get('/api/client-works/media/:filename', (req, res) => {
+  const filePath = resolveConfinedUploadPath(req.params.filename);
+  if (!filePath || !fs.existsSync(filePath)) {
+    return apiError(res, 404, 'Not Found', 'Client work photo not found.');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType =
+    ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  return res.sendFile(filePath);
+});
+
+app.delete('/api/client-works/:id', (req, res) => {
+  const existing = clientWorks.get(req.params.id);
+  if (!existing) {
+    return apiError(res, 404, 'Not Found', `Client work not found: ${req.params.id}`);
+  }
+  if (typeof existing.imageUrl === 'string' && existing.imageUrl.startsWith('/api/client-works/media/')) {
+    const filename = existing.imageUrl.slice('/api/client-works/media/'.length);
+    const filePath = resolveConfinedUploadPath(filename);
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  }
+  clientWorks.delete(req.params.id);
+  persistClientWorks();
+  return res.status(204).send();
+});
+
+// Studio Ratings & Customer Reviews
+app.get('/api/reviews', (req, res) => {
+  const session = getReviewSession(req, res, { createIfMissing: true });
+  const list = Array.from(studioReviews.values())
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .map((item) => toReviewResponse(item, session));
+  res.json({
+    viewerMode: session.viewerMode,
+    reviews: list,
+  });
+});
+
+app.post('/api/reviews/viewer', (req, res) => {
+  if (!verifyMutationOrigin(req)) {
+    return apiError(res, 403, 'Forbidden', 'Cross-origin request rejected.');
+  }
+  const session = getReviewSession(req, res, { createIfMissing: true });
+  const mode = req.body?.viewerMode === 'other' ? 'other' : 'author';
+  appendSignedCookie(res, req, REVIEW_VIEWER_COOKIE, mode);
+  const nextSession = { ...session, viewerMode: mode };
+  const list = Array.from(studioReviews.values())
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .map((item) => toReviewResponse(item, nextSession));
+  return res.json({
+    viewerMode: mode,
+    reviews: list,
+  });
+});
+
+app.post('/api/reviews', (req, res) => {
+  if (!verifyMutationOrigin(req)) {
+    return apiError(res, 403, 'Forbidden', 'Cross-origin request rejected.');
+  }
+  const session = getReviewSession(req, res, { createIfMissing: true });
+  const { fieldErrors, clean } = validateReviewPayload(req.body);
+  if (fieldErrors) {
+    return apiError(res, 400, 'Bad Request', 'Please check your rating and review details.', fieldErrors);
+  }
+  if (session.viewerMode !== 'author') {
+    appendSignedCookie(res, req, REVIEW_VIEWER_COOKIE, 'author');
+  }
+  const activeSession = { sid: session.sid, viewerMode: 'author' };
+  const now = new Date().toISOString();
+  const record = {
+    id: crypto.randomUUID(),
+    authorName: clean.authorName,
+    serviceName: clean.serviceName,
+    artistName: clean.artistName,
+    rating: clean.rating,
+    headline: clean.headline,
+    comment: clean.comment,
+    ownerSid: session.sid,
+    createdAt: now,
+    updatedAt: now,
+  };
+  studioReviews.set(record.id, record);
+  persistStudioReviews();
+  return res.status(201).json(toReviewResponse(record, activeSession));
+});
+
+app.put('/api/reviews/:id', (req, res) => {
+  if (!verifyMutationOrigin(req)) {
+    return apiError(res, 403, 'Forbidden', 'Cross-origin request rejected.');
+  }
+  const existing = studioReviews.get(req.params.id);
+  if (!existing) {
+    return apiError(res, 404, 'Not Found', `Review not found: ${req.params.id}`);
+  }
+  const session = getReviewSession(req, res);
+  if (!session.sid || session.viewerMode !== 'author' || existing.ownerSid !== session.sid) {
+    return apiError(
+      res,
+      403,
+      'Forbidden',
+      'Only the customer who added this review can edit it.'
+    );
+  }
+  const { fieldErrors, clean } = validateReviewPayload(req.body);
+  if (fieldErrors) {
+    return apiError(res, 400, 'Bad Request', 'Please check your updated review details.', fieldErrors);
+  }
+  const updated = {
+    ...existing,
+    authorName: clean.authorName,
+    serviceName: clean.serviceName,
+    artistName: clean.artistName,
+    rating: clean.rating,
+    headline: clean.headline,
+    comment: clean.comment,
+    updatedAt: new Date().toISOString(),
+  };
+  studioReviews.set(updated.id, updated);
+  persistStudioReviews();
+  return res.json(toReviewResponse(updated, session));
+});
+
+app.delete('/api/reviews/:id', (req, res) => {
+  if (!verifyMutationOrigin(req)) {
+    return apiError(res, 403, 'Forbidden', 'Cross-origin request rejected.');
+  }
+  const existing = studioReviews.get(req.params.id);
+  if (!existing) {
+    return apiError(res, 404, 'Not Found', `Review not found: ${req.params.id}`);
+  }
+  const session = getReviewSession(req, res);
+  if (!session.sid || session.viewerMode !== 'author' || existing.ownerSid !== session.sid) {
+    return apiError(
+      res,
+      403,
+      'Forbidden',
+      'Only the customer who added this review can delete it.'
+    );
+  }
+  studioReviews.delete(existing.id);
+  persistStudioReviews();
+  return res.status(204).send();
 });
 
 // Serve built Angular frontend

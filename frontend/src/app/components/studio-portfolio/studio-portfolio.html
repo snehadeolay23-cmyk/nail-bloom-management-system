@@ -3,7 +3,7 @@
 
   <section class="hero-split" aria-label="Nail Bloom studio portfolio hero">
     <div class="hero-copy">
-      <p class="hero-kicker">Indiranagar Atelier · Bengaluru</p>
+      <p class="hero-kicker">Vidyanayan Nagar Bavdhan · Pune - Luxury Nail Studio</p>
       <h1>Curated nail artistry, sculpted for everyday elegance.</h1>
       <p class="hero-lead">
         Explore Nail Bloom by Sneha Deolay’s signature gel collections, botanical hand-painted sets,
@@ -13,6 +13,14 @@
         <button class="nb-btn nb-btn-primary" type="button" (click)="scrollToSection('lookbook-grid')">
           <app-lucide-icon name="sparkles" [size]="17" />
           <span>Explore lookbook</span>
+        </button>
+        <button class="ghost-link" type="button" (click)="scrollToSection('client-work-library')">
+          <app-lucide-icon name="camera" [size]="16" />
+          <span>Client work library</span>
+        </button>
+        <button class="ghost-link" type="button" (click)="scrollToSection('studio-reviews')">
+          <app-lucide-icon name="star" [size]="16" />
+          <span>Ratings &amp; reviews</span>
         </button>
         <button class="ghost-link" type="button" (click)="openDashboard.emit()">
           <span>Open studio dashboard</span>
@@ -82,6 +90,11 @@
             [value]="searchQuery()"
             (input)="updateSearch($event)"
           />
+          @if (searchQuery()) {
+            <button type="button" class="search-clear-btn" aria-label="Clear lookbook search" (click)="clearLookSearch()">
+              <app-lucide-icon name="x" [size]="14" />
+            </button>
+          }
         </label>
 
         <div class="filter-bar" role="group" aria-label="Filter portfolio by category">
@@ -152,6 +165,126 @@
         <div class="lookbook-empty">
           <p>No looks match "{{ searchQuery() }}" in {{ selectedCategory() }}.</p>
           <button class="nb-btn nb-btn-secondary" type="button" (click)="resetLookbookFilters()">Reset filters</button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="client-library-section" id="client-work-library" aria-labelledby="client-library-heading">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Fresh from the Manicure Table</p>
+        <h2 id="client-library-heading">Latest Client Work Library</h2>
+      </div>
+
+      <div class="library-header-actions">
+        <span class="library-count-text">
+          Showing {{ filteredClientWorks().length }} {{ filteredClientWorks().length === 1 ? 'client set' : 'client sets' }}
+        </span>
+        <button class="nb-btn nb-btn-primary" type="button" (click)="openUploadDialog()">
+          <app-lucide-icon name="upload" [size]="17" />
+          <span>Upload client work</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="lookbook-controls library-controls">
+      <label class="portfolio-search">
+        <app-lucide-icon name="search" [size]="17" />
+        <input
+          type="search"
+          placeholder="Search client sets, artists, shades, or shapes"
+          aria-label="Search latest client work library"
+          [value]="workSearchQuery()"
+          (input)="updateWorkSearch($event)"
+        />
+        @if (workSearchQuery()) {
+          <button type="button" class="search-clear-btn" aria-label="Clear client work search" (click)="clearWorkSearch()">
+            <app-lucide-icon name="x" [size]="14" />
+          </button>
+        }
+      </label>
+
+      <div class="filter-bar" role="group" aria-label="Filter client work by category">
+        @for (category of workCategories; track category) {
+          <button
+            type="button"
+            [class.active]="workCategoryFilter() === category"
+            [attr.aria-pressed]="workCategoryFilter() === category"
+            (click)="selectWorkCategory(category)"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="client-works-grid">
+      @for (work of filteredClientWorks(); track work.id) {
+        <article class="look-card client-work-card">
+          <button
+            class="look-trigger"
+            type="button"
+            [attr.aria-label]="'Inspect client work ' + work.title + ' by ' + work.artistName"
+            (click)="openClientWork(work.id)"
+          >
+            <div class="media-frame card-media">
+              @if (isImageAvailable('cw-' + work.id, work.imageUrl)) {
+                <img
+                  [src]="work.imageUrl"
+                  [alt]="work.title + ' manicure by ' + work.artistName"
+                  referrerPolicy="no-referrer"
+                  (error)="markImageFailed('cw-' + work.id)"
+                />
+              } @else {
+                <div class="media-fallback typographic-plate">
+                  <span class="plate-index">{{ work.category }}</span>
+                  <strong>{{ work.title }}</strong>
+                  <small>{{ work.nailShape }} · {{ formatWorkDate(work.capturedDate) }}</small>
+                </div>
+              }
+            </div>
+
+            <div class="look-body">
+              <div class="look-meta">
+                <span>{{ work.category }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ work.nailShape }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ formatWorkDate(work.capturedDate) }}</span>
+              </div>
+              <div class="look-title-row">
+                <h3>{{ work.title }}</h3>
+              </div>
+              <p class="work-artist-line">
+                By {{ work.artistName }}
+                @if (work.clientName) {
+                  <span> · Client: {{ work.clientName }}</span>
+                }
+              </p>
+              <p>{{ work.caption }}</p>
+              @if (work.shadeNotes) {
+                <p class="work-shade-note">{{ work.shadeNotes }}</p>
+              }
+              <span class="inspect-cue">
+                <span>Inspect photo &amp; details</span>
+                <app-lucide-icon name="arrow-right" [size]="15" />
+              </span>
+            </div>
+          </button>
+        </article>
+      } @empty {
+        <div class="lookbook-empty">
+          <p>No client work photos match the current filters.</p>
+          <div class="library-empty-actions">
+            @if (workSearchQuery() || workCategoryFilter() !== 'All') {
+              <button class="nb-btn nb-btn-secondary" type="button" (click)="resetWorkFilters()">Reset filters</button>
+            }
+            <button class="nb-btn nb-btn-primary" type="button" (click)="openUploadDialog()">
+              <app-lucide-icon name="upload" [size]="16" />
+              <span>Upload client work</span>
+            </button>
+          </div>
         </div>
       }
     </div>
@@ -239,6 +372,333 @@
       }
     </div>
   </section>
+
+  <section class="studio-reviews-section" id="studio-reviews" aria-labelledby="reviews-heading">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Client Impressions · Studio Ratings</p>
+        <h2 id="reviews-heading">Studio Ratings &amp; Client Reviews</h2>
+      </div>
+
+      <div class="reviews-header-controls">
+        <div class="filter-bar viewer-mode-bar" role="group" aria-label="Preview customer review permissions">
+          <button
+            type="button"
+            [class.active]="api.reviewViewerMode() === 'author'"
+            [attr.aria-pressed]="api.reviewViewerMode() === 'author'"
+            (click)="switchViewerMode('author')"
+          >
+            Your reviews
+          </button>
+          <button
+            type="button"
+            [class.active]="api.reviewViewerMode() === 'other'"
+            [attr.aria-pressed]="api.reviewViewerMode() === 'other'"
+            (click)="switchViewerMode('other')"
+          >
+            Other customer view
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="reviews-overview-grid">
+      <article class="nb-card rating-summary-card" aria-label="Overall Nail Bloom studio rating">
+        <div class="rating-score-lockup">
+          <div class="rating-smiley-showcase" [attr.data-rating]="studioSummaryScoreRounded()" aria-hidden="true">
+            <app-rating-smiley [rating]="studioSummaryScoreRounded()" [size]="44" />
+          </div>
+
+          <div>
+            <div class="rating-big-row">
+              <strong class="rating-big-number">{{ api.studioRatingSummary().average.toFixed(1) }}</strong>
+              <span class="rating-out-of">/ 5.0</span>
+            </div>
+            <div
+              class="star-row"
+              [attr.data-rating]="studioSummaryScoreRounded()"
+              [attr.aria-label]="api.studioRatingSummary().average.toFixed(1) + ' out of 5 stars'"
+            >
+              @for (slot of starSlots; track slot) {
+                <span class="star-glyph" [class.filled]="slot <= studioSummaryScoreRounded()" aria-hidden="true">
+                  <app-lucide-icon name="star" [size]="17" />
+                </span>
+              }
+            </div>
+            <p class="rating-caption" [attr.data-rating]="studioSummaryScoreRounded()">
+              <strong class="rating-mood-badge">{{ getRatingTier(studioSummaryScoreRounded()).label }}</strong>
+              <span aria-hidden="true"> · </span>
+              <span>{{ api.studioRatingSummary().total }} {{ api.studioRatingSummary().total === 1 ? 'review' : 'reviews' }}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="rating-bars-list" role="group" aria-label="Filter reviews by star rating">
+          @for (row of api.studioRatingSummary().distribution; track row.stars) {
+            <button
+              type="button"
+              class="rating-bar-btn"
+              [attr.data-rating]="row.stars"
+              [class.active]="reviewRatingFilter() === row.stars"
+              [attr.aria-pressed]="reviewRatingFilter() === row.stars"
+              (click)="toggleStarFilter(row.stars)"
+            >
+              <span class="rating-bar-label">
+                <span>{{ row.stars }}</span>
+                <app-lucide-icon name="star" [size]="13" />
+                <span class="rating-bar-mood">{{ getRatingTier(row.stars).label }}</span>
+              </span>
+              <span class="rating-bar-track" aria-hidden="true">
+                <span class="rating-bar-fill" [style.width.%]="row.pct"></span>
+              </span>
+              <span class="rating-bar-count">{{ row.count }}</span>
+            </button>
+          }
+        </div>
+      </article>
+
+      <article class="nb-card review-composer-card" aria-labelledby="composer-heading">
+        <div class="composer-heading">
+          <div>
+            <p class="eyebrow">SHARE YOUR EXPERIENCE</p>
+            <h3 id="composer-heading">Rate Nail Bloom Studio</h3>
+          </div>
+          <span class="composer-mood-readout" [attr.data-rating]="activeComposerTier().score">
+            <app-rating-smiley [rating]="activeComposerTier().score" [size]="22" />
+            <span>{{ activeComposerTier().score }} / 5 · {{ activeComposerTier().label }}</span>
+          </span>
+        </div>
+
+        <form [formGroup]="reviewForm" (ngSubmit)="submitReview()" novalidate>
+          <div
+            class="smiley-star-picker"
+            role="radiogroup"
+            aria-label="Select studio rating from 1 to 5 smilies and stars"
+            (keydown)="onRatingRadiogroupKeydown($event, 'composer')"
+          >
+            @for (tier of ratingTiers; track tier.score) {
+              @let selected = composerRating() === tier.score;
+              @let lit = (hoveredRating() ?? composerRating()) >= tier.score;
+              <button
+                type="button"
+                role="radio"
+                class="smiley-tier-btn"
+                [attr.data-rating]="tier.score"
+                [class.selected]="selected"
+                [class.lit]="lit"
+                [attr.aria-checked]="selected"
+                [attr.aria-label]="tier.score + ' out of 5 stars: ' + tier.label + ' — ' + tier.hint"
+                (mouseenter)="hoveredRating.set(tier.score)"
+                (mouseleave)="hoveredRating.set(null)"
+                (click)="setReviewRating(tier.score)"
+              >
+                <span class="smiley-face" aria-hidden="true">
+                  <app-rating-smiley [rating]="tier.score" [size]="34" />
+                </span>
+                <span class="tier-stars-row" aria-hidden="true">
+                  @for (s of starsForTier(tier.score); track s) {
+                    <app-lucide-icon name="star" [size]="12" />
+                  }
+                </span>
+                <span class="tier-label">{{ tier.label }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="nb-form-grid composer-grid">
+            <label class="nb-field">
+              <span class="nb-field-label">Your name <b>*</b></span>
+              <input
+                class="nb-input"
+                type="text"
+                formControlName="authorName"
+                placeholder="e.g., Diya Menon"
+                [attr.aria-invalid]="reviewForm.controls.authorName.touched && reviewForm.controls.authorName.invalid"
+                required
+              />
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Review headline (optional)</span>
+              <input
+                class="nb-input"
+                type="text"
+                formControlName="headline"
+                placeholder="e.g., Gorgeous botanical detail"
+              />
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Service experienced</span>
+              <select class="nb-select" formControlName="serviceName">
+                @for (svc of api.services(); track svc.id) {
+                  <option [value]="svc.name">{{ svc.name }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Nail artist</span>
+              <select class="nb-select" formControlName="artistName">
+                @for (artist of availableArtists(); track artist) {
+                  <option [value]="artist">{{ artist }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <label class="nb-field composer-comment-field">
+            <span class="nb-field-label">Your review <b>*</b></span>
+            <textarea
+              class="nb-textarea"
+              formControlName="comment"
+              placeholder="Share what you loved about the prep, shape, longevity, or nail art..."
+              [attr.aria-invalid]="reviewForm.controls.comment.touched && reviewForm.controls.comment.invalid"
+              required
+            ></textarea>
+          </label>
+
+          @if (reviewSubmitError()) {
+            <p class="nb-form-alert" role="alert">{{ reviewSubmitError() }}</p>
+          }
+
+          <div class="composer-footer">
+            <span class="composer-permission-note">
+              You can edit or delete reviews you add; other visitors see them as read-only.
+            </span>
+            <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+              <app-lucide-icon name="message-square" [size]="16" />
+              <span>{{ api.saving() ? 'Publishing...' : 'Publish review' }}</span>
+            </button>
+          </div>
+        </form>
+      </article>
+    </div>
+
+    <div class="reviews-toolbar">
+      <div class="filter-bar" role="group" aria-label="Filter reviews by ownership">
+        <button
+          type="button"
+          [class.active]="reviewScopeFilter() === 'all'"
+          [attr.aria-pressed]="reviewScopeFilter() === 'all'"
+          (click)="setReviewScope('all')"
+        >
+          All reviews ({{ api.reviews().length }})
+        </button>
+        <button
+          type="button"
+          [class.active]="reviewScopeFilter() === 'mine'"
+          [attr.aria-pressed]="reviewScopeFilter() === 'mine'"
+          (click)="setReviewScope('mine')"
+        >
+          Added by you ({{ ownReviewsCount() }})
+        </button>
+      </div>
+
+      @if (reviewRatingFilter(); as starFilter) {
+        <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="reviewRatingFilter.set(null)">
+          <span>Showing {{ starFilter }}-star reviews · Clear</span>
+          <app-lucide-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+
+    <div class="reviews-grid">
+      @for (review of filteredReviews(); track review.id) {
+        <article class="nb-card review-card" [class.own-review]="review.canEdit" [class.just-updated]="highlightedReviewId() === review.id">
+          <div class="review-card-top">
+            <div class="review-author-lockup">
+              <span class="client-avatar" aria-hidden="true">{{ authorInitials(review.authorName) }}</span>
+              <div>
+                <strong>{{ review.authorName }}</strong>
+                <div class="review-meta-line">
+                  <span>{{ formatReviewDate(review.createdAt) }}</span>
+                  @if (review.isEdited) {
+                    <span aria-hidden="true">·</span>
+                    <span>Edited</span>
+                  }
+                  <span aria-hidden="true">·</span>
+                  <span>{{ review.serviceName }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{{ review.artistName }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="review-rating-display" [attr.data-rating]="review.rating">
+              <span class="review-smiley-mini" [attr.aria-label]="getRatingTier(review.rating).label" aria-hidden="true">
+                <app-rating-smiley [rating]="review.rating" [size]="24" />
+              </span>
+              <div class="star-row" [attr.data-rating]="review.rating" [attr.aria-label]="review.rating + ' out of 5 stars, ' + getRatingTier(review.rating).label">
+                @for (slot of starSlots; track slot) {
+                  <span class="star-glyph" [class.filled]="slot <= review.rating" aria-hidden="true">
+                    <app-lucide-icon name="star" [size]="14" />
+                  </span>
+                }
+              </div>
+              <span class="rating-mood-text">{{ getRatingTier(review.rating).label }}</span>
+            </div>
+          </div>
+
+          @if (review.headline) {
+            <h4 class="review-headline">{{ review.headline }}</h4>
+          }
+          <p class="review-comment">{{ review.comment }}</p>
+
+          <footer class="review-card-footer">
+            @if (review.canEdit) {
+              <span class="review-access-text author-access">
+                Added by you · Editable
+              </span>
+              <div class="review-card-actions">
+                <button
+                  class="nb-btn nb-btn-secondary nb-btn-sm"
+                  type="button"
+                  (click)="openEditReview(review)"
+                >
+                  <app-lucide-icon name="pencil" [size]="14" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  class="nb-btn nb-btn-ghost nb-btn-sm"
+                  type="button"
+                  (click)="deleteReviewTarget.set(review)"
+                >
+                  <app-lucide-icon name="trash-2" [size]="14" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            } @else {
+              <span class="review-access-text">
+                <app-lucide-icon name="lock" [size]="13" />
+                <span>Read-only · Client review</span>
+              </span>
+            }
+          </footer>
+        </article>
+      } @empty {
+        <div class="lookbook-empty">
+          @if (reviewScopeFilter() === 'mine') {
+            <p>
+              @if (api.reviewViewerMode() === 'other') {
+                You are currently previewing as another customer, so all reviews are read-only.
+              } @else {
+                You haven’t added a review yet. Rate your studio experience above to publish one.
+              }
+            </p>
+            <button class="nb-btn nb-btn-secondary" type="button" (click)="setReviewScope('all')">
+              Show all reviews
+            </button>
+          } @else {
+            <p>No reviews match the selected star rating.</p>
+            <button class="nb-btn nb-btn-secondary" type="button" (click)="reviewRatingFilter.set(null)">
+              Show all ratings
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </section>
 </div>
 
 @if (activeLook(); as look) {
@@ -255,7 +715,11 @@
         <app-lucide-icon name="x" [size]="18" />
       </button>
 
-      <div class="lightbox-media">
+      <div
+        class="lightbox-media"
+        (touchstart)="onLightboxTouchStart($event)"
+        (touchend)="onLightboxTouchEnd($event, 'look')"
+      >
         @if (isImageAvailable('modal-' + look.id, look.image)) {
           <img
             [src]="look.image"
@@ -400,3 +864,394 @@
     </section>
   </div>
 }
+
+@if (activeClientWork(); as work) {
+  <div class="lightbox-backdrop" (click)="closeClientWork()">
+    <section
+      class="lightbox-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="client-work-modal-title"
+      aria-describedby="client-work-modal-caption"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="lightbox-close" type="button" aria-label="Close client work preview" (click)="closeClientWork()">
+        <app-lucide-icon name="x" [size]="18" />
+      </button>
+
+      <div
+        class="lightbox-media"
+        (touchstart)="onLightboxTouchStart($event)"
+        (touchend)="onLightboxTouchEnd($event, 'work')"
+      >
+        @if (isImageAvailable('cw-modal-' + work.id, work.imageUrl)) {
+          <img
+            [src]="work.imageUrl"
+            [alt]="work.title + ' manicure by ' + work.artistName"
+            referrerPolicy="no-referrer"
+            (error)="markImageFailed('cw-modal-' + work.id)"
+          />
+        } @else {
+          <div class="media-fallback modal-plate">
+            <span>{{ work.category }}</span>
+            <strong>{{ work.title }}</strong>
+            <small>{{ work.nailShape }} · {{ formatWorkDate(work.capturedDate) }}</small>
+          </div>
+        }
+        <div class="lightbox-nav">
+          <button type="button" aria-label="Previous client work" (click)="stepClientWork(-1)">Previous</button>
+          @if (activeClientWorkPosition(); as pos) {
+            <span class="slide-counter" aria-live="polite">{{ pos.index }} / {{ pos.total }}</span>
+          }
+          <button type="button" aria-label="Next client work" (click)="stepClientWork(1)">Next</button>
+        </div>
+      </div>
+
+      <div class="lightbox-details">
+        <p class="modal-kicker">{{ work.category }} · {{ formatWorkDate(work.capturedDate) }}</p>
+        <h2 id="client-work-modal-title">{{ work.title }}</h2>
+        <p class="modal-summary" id="client-work-modal-caption">{{ work.caption }}</p>
+
+        <dl class="spec-grid">
+          <div>
+            <dt>Lead Artist</dt>
+            <dd>{{ work.artistName }}</dd>
+          </div>
+          <div>
+            <dt>Treatment</dt>
+            <dd>{{ work.serviceName || 'Studio Custom' }}</dd>
+          </div>
+          <div>
+            <dt>Nail Shape</dt>
+            <dd>{{ work.nailShape }}</dd>
+          </div>
+          <div>
+            <dt>Client</dt>
+            <dd>{{ work.clientName || 'Studio Guest' }}</dd>
+          </div>
+        </dl>
+
+        @if (work.shadeNotes) {
+          <div class="technique-block">
+            <h3>Shade &amp; Finish Notes</h3>
+            <p>{{ work.shadeNotes }}</p>
+          </div>
+        }
+
+        <div class="modal-actions">
+          <button
+            class="nb-btn nb-btn-ghost"
+            type="button"
+            (click)="deleteWorkTarget.set(work)"
+          >
+            <app-lucide-icon name="trash-2" [size]="16" />
+            <span>Remove</span>
+          </button>
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeClientWork()">Close</button>
+          <button class="nb-btn nb-btn-primary" type="button" (click)="bookClientWork(work)">
+            <app-lucide-icon name="calendar-plus" [size]="16" />
+            <span>Book similar set</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+@if (uploadDialogOpen()) {
+  <div class="nb-modal-backdrop" (click)="closeUploadDialog()">
+    <section
+      class="nb-dialog upload-work-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-work-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
+        <div>
+          <p class="eyebrow">LATEST CLIENT WORK LIBRARY</p>
+          <h2 id="upload-work-title">Upload client work</h2>
+        </div>
+        <button class="nb-icon-btn" type="button" aria-label="Close upload dialog" (click)="closeUploadDialog()">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form [formGroup]="uploadForm" (ngSubmit)="submitClientWork()" novalidate>
+        <div
+          class="upload-dropzone"
+          [class.drag-over]="dragOverUpload()"
+          [class.has-preview]="!!previewImageDataUrl()"
+          (dragover)="onUploadDragOver($event)"
+          (dragleave)="onUploadDragLeave($event)"
+          (drop)="onUploadDrop($event)"
+        >
+          @if (previewImageDataUrl(); as preview) {
+            <div class="upload-preview-wrap">
+              <img [src]="preview" alt="Selected client manicure preview" />
+              <div class="upload-preview-bar">
+                <span class="upload-file-meta">{{ uploadedFileMeta() }}</span>
+                <div class="upload-preview-actions">
+                  <label class="nb-btn nb-btn-secondary nb-btn-sm upload-replace-btn">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="visually-hidden"
+                      (change)="onFileSelected($event)"
+                    />
+                    <span>Replace photo</span>
+                  </label>
+                  <button class="nb-btn nb-btn-ghost nb-btn-sm" type="button" (click)="clearUploadedPreview()">Clear</button>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <label class="upload-dropzone-label">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="visually-hidden"
+                (change)="onFileSelected($event)"
+              />
+              <span class="upload-icon-badge" aria-hidden="true">
+                <app-lucide-icon name="image-plus" [size]="24" />
+              </span>
+              <strong>{{ processingImage() ? 'Optimizing manicure photo...' : 'Tap to choose or drop a manicure photo' }}</strong>
+              <small>Supports JPEG, PNG, or WebP · High-res mobile photos are auto-optimized</small>
+            </label>
+          }
+        </div>
+
+        <div class="nb-form-grid field-spacer">
+          <label class="nb-field">
+            <span class="nb-field-label">Set title <b>*</b></span>
+            <input
+              class="nb-input"
+              type="text"
+              formControlName="title"
+              placeholder="e.g., Blush Ombré &amp; Pearl Tips"
+              [attr.aria-invalid]="uploadForm.controls.title.touched && uploadForm.controls.title.invalid"
+              required
+            />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Category <b>*</b></span>
+            <select class="nb-select" formControlName="category">
+              @for (cat of uploadCategoryOptions; track cat) {
+                <option [value]="cat">{{ cat }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Lead artist <b>*</b></span>
+            <select class="nb-select" formControlName="artistName">
+              @for (artist of availableArtists(); track artist) {
+                <option [value]="artist">{{ artist }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Linked treatment</span>
+            <select class="nb-select" formControlName="serviceName">
+              @for (svc of api.services(); track svc.id) {
+                <option [value]="svc.name">{{ svc.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Nail shape</span>
+            <select class="nb-select" formControlName="nailShape">
+              @for (shape of nailShapes; track shape) {
+                <option [value]="shape">{{ shape }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Completed date</span>
+            <input class="nb-input" type="date" formControlName="capturedDate" />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Client name (optional)</span>
+            <input class="nb-input" type="text" formControlName="clientName" placeholder="e.g., Priya S." />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Shade palette notes</span>
+            <input class="nb-input" type="text" formControlName="shadeNotes" placeholder="e.g., Rosewater Blush, Gold Leaf" />
+          </label>
+        </div>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Studio caption &amp; technique notes</span>
+          <textarea
+            class="nb-textarea"
+            formControlName="caption"
+            placeholder="Describe the prep, nail art finish, or bridal/event inspiration"
+          ></textarea>
+        </label>
+
+        @if (uploadError()) {
+          <p class="nb-form-alert" role="alert">{{ uploadError() }}</p>
+        }
+
+        <footer class="nb-dialog-actions">
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeUploadDialog()">Cancel</button>
+          <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+            <app-lucide-icon name="upload" [size]="16" />
+            <span>{{ api.saving() ? 'Uploading...' : 'Publish to library' }}</span>
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+<app-confirm-dialog
+  [open]="!!deleteWorkTarget()"
+  title="Remove client work photo?"
+  [message]="deleteWorkTarget() ? 'Remove ' + deleteWorkTarget()!.title + ' from the Latest Client Work Library?' : ''"
+  confirmLabel="Remove photo"
+  [busy]="api.saving()"
+  (confirmed)="confirmDeleteWork()"
+  (cancelled)="deleteWorkTarget.set(null)"
+/>
+
+@if (editingReview(); as target) {
+  <div class="nb-modal-backdrop" (click)="closeEditReview()">
+    <section
+      class="nb-dialog edit-review-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-review-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
+        <div>
+          <p class="eyebrow">UPDATE YOUR REVIEW</p>
+          <h2 id="edit-review-title">Edit your studio review</h2>
+        </div>
+        <button class="nb-icon-btn" type="button" aria-label="Close edit review dialog" (click)="closeEditReview()">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form [formGroup]="editReviewForm" (ngSubmit)="submitEditReview()" novalidate>
+        <div class="composer-heading modal-rating-heading">
+          <span class="nb-field-label">Updated rating <b>*</b></span>
+          <span class="composer-mood-readout" [attr.data-rating]="activeEditTier().score">
+            <app-rating-smiley [rating]="activeEditTier().score" [size]="20" />
+            <span>{{ activeEditTier().score }} / 5 · {{ activeEditTier().label }}</span>
+          </span>
+        </div>
+
+        <div
+          class="smiley-star-picker"
+          role="radiogroup"
+          aria-label="Update studio rating from 1 to 5 smilies and stars"
+          (keydown)="onRatingRadiogroupKeydown($event, 'edit')"
+        >
+          @for (tier of ratingTiers; track tier.score) {
+            @let selected = editRating() === tier.score;
+            @let lit = (editHoveredRating() ?? editRating()) >= tier.score;
+            <button
+              type="button"
+              role="radio"
+              class="smiley-tier-btn"
+              [attr.data-rating]="tier.score"
+              [class.selected]="selected"
+              [class.lit]="lit"
+              [attr.aria-checked]="selected"
+              [attr.aria-label]="tier.score + ' out of 5 stars: ' + tier.label"
+              (mouseenter)="editHoveredRating.set(tier.score)"
+              (mouseleave)="editHoveredRating.set(null)"
+              (click)="setEditReviewRating(tier.score)"
+            >
+              <span class="smiley-face" aria-hidden="true">
+                <app-rating-smiley [rating]="tier.score" [size]="30" />
+              </span>
+              <span class="tier-stars-row" aria-hidden="true">
+                @for (s of starsForTier(tier.score); track s) {
+                  <app-lucide-icon name="star" [size]="11" />
+                }
+              </span>
+              <span class="tier-label">{{ tier.label }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="nb-form-grid field-spacer">
+          <label class="nb-field">
+            <span class="nb-field-label">Your name <b>*</b></span>
+            <input
+              class="nb-input"
+              type="text"
+              formControlName="authorName"
+              [attr.aria-invalid]="editReviewForm.controls.authorName.touched && editReviewForm.controls.authorName.invalid"
+              required
+            />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Headline (optional)</span>
+            <input class="nb-input" type="text" formControlName="headline" />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Service</span>
+            <select class="nb-select" formControlName="serviceName">
+              @for (svc of api.services(); track svc.id) {
+                <option [value]="svc.name">{{ svc.name }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Nail artist</span>
+            <select class="nb-select" formControlName="artistName">
+              @for (artist of availableArtists(); track artist) {
+                <option [value]="artist">{{ artist }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Your review <b>*</b></span>
+          <textarea
+            class="nb-textarea"
+            formControlName="comment"
+            [attr.aria-invalid]="editReviewForm.controls.comment.touched && editReviewForm.controls.comment.invalid"
+            required
+          ></textarea>
+        </label>
+
+        @if (editReviewError()) {
+          <p class="nb-form-alert" role="alert">{{ editReviewError() }}</p>
+        }
+
+        <footer class="nb-dialog-actions">
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeEditReview()">Cancel</button>
+          <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+            <span>{{ api.saving() ? 'Saving...' : 'Save review changes' }}</span>
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+<app-confirm-dialog
+  [open]="!!deleteReviewTarget()"
+  title="Delete your review?"
+  [message]="deleteReviewTarget() ? 'Remove your studio review from Nail Bloom?' : ''"
+  confirmLabel="Delete review"
+  [busy]="api.saving()"
+  (confirmed)="confirmDeleteReview()"
+  (cancelled)="deleteReviewTarget.set(null)"
+/>

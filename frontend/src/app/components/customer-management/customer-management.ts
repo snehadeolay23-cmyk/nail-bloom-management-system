@@ -1,4 +1,5 @@
 import { Component, computed, HostListener, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   type BookingPreset,
@@ -6,13 +7,14 @@ import {
   NailBloomApiService,
 } from '../../services/nail-bloom-api.service';
 import { ConfirmDialog } from '../ui/confirm-dialog.component';
+import { DialogFocusDirective } from '../ui/dialog-focus.directive';
 import { LucideIcon } from '../ui/lucide-icon.component';
 import { StatusBadge } from '../ui/status-badge.component';
 
 @Component({
   selector: 'app-customer-management',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, ConfirmDialog],
+  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, ConfirmDialog, DialogFocusDirective],
   templateUrl: './customer-management.html',
   styleUrl: './customer-management.scss'
 })
@@ -38,6 +40,14 @@ export class CustomerManagement {
     phone: ['', [Validators.required, Validators.minLength(7)]],
     notes: [''],
   });
+
+  constructor() {
+    this.customerForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.formError()) {
+        this.formError.set(null);
+      }
+    });
+  }
 
   protected readonly filteredCustomers = computed(() => {
     const query = (this.searchTerm() || this.externalSearch()).trim().toLowerCase();

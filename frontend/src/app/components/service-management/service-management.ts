@@ -1,4 +1,5 @@
 import { Component, computed, HostListener, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   type BookingPreset,
@@ -6,13 +7,14 @@ import {
   type NailServiceRecord,
 } from '../../services/nail-bloom-api.service';
 import { ConfirmDialog } from '../ui/confirm-dialog.component';
+import { DialogFocusDirective } from '../ui/dialog-focus.directive';
 import { LucideIcon } from '../ui/lucide-icon.component';
 import { StatusBadge } from '../ui/status-badge.component';
 
 @Component({
   selector: 'app-service-management',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, ConfirmDialog],
+  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, ConfirmDialog, DialogFocusDirective],
   templateUrl: './service-management.html',
   styleUrl: './service-management.scss'
 })
@@ -49,6 +51,14 @@ export class ServiceManagement {
     description: [''],
     active: [true],
   });
+
+  constructor() {
+    this.serviceForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.formError()) {
+        this.formError.set(null);
+      }
+    });
+  }
 
   protected readonly categories = computed(() => {
     const unique = new Set(this.api.services().map((s) => s.category || 'Nail Care'));
@@ -188,16 +198,20 @@ export class ServiceManagement {
   }
 
   protected async toggleActive(service: NailServiceRecord): Promise<void> {
-    await this.api.updateService(service.id, {
-      name: service.name,
-      category: service.category,
-      description: service.description,
-      durationMinutes: service.durationMinutes,
-      price: service.price,
-      availability: service.availability,
-      imageUrl: service.imageUrl,
-      active: !service.active,
-    });
+    await this.api.updateService(
+      service.id,
+      {
+        name: service.name,
+        category: service.category,
+        description: service.description,
+        durationMinutes: service.durationMinutes,
+        price: service.price,
+        availability: service.availability,
+        imageUrl: service.imageUrl,
+        active: !service.active,
+      },
+      true
+    );
   }
 
   protected async confirmDelete(): Promise<void> {

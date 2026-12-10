@@ -9,9 +9,16 @@ import { LucideIcon } from './lucide-icon.component';
   template: `
     <div class="toast-stack" role="region" aria-label="Notifications" aria-live="polite">
       @for (toast of api.toasts(); track toast.id) {
-        <div [class]="'toast-item ' + toast.kind" role="status">
+        <div
+          [class]="'toast-item ' + toast.kind"
+          role="status"
+          (mouseenter)="api.pauseToast(toast.id)"
+          (mouseleave)="api.resumeToast(toast.id)"
+          (focusin)="api.pauseToast(toast.id)"
+          (focusout)="api.resumeToast(toast.id)"
+        >
           <app-lucide-icon
-            [name]="toast.kind === 'error' ? 'alert-circle' : 'check-circle-2'"
+            [name]="toast.kind === 'error' ? 'alert-circle' : (toast.kind === 'info' ? 'info' : 'check-circle-2')"
             [size]="20"
           />
           <div class="toast-copy">
@@ -54,8 +61,25 @@ import { LucideIcon } from './lucide-icon.component';
       background: #FFFFFF;
       color: #543448;
       box-shadow: 0 12px 28px rgba(84, 52, 72, 0.14);
+      animation: nb-toast-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .toast-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(84, 52, 72, 0.18);
+    }
+    @keyframes nb-toast-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
     .toast-item.success { border-color: #C7D8CB; color: #2E5238; }
+    .toast-item.info { border-color: #E3C9D1; color: #543448; }
     .toast-item.error { border-color: #E7BFC7; color: #843643; }
     .toast-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
     .toast-copy strong { font-size: 14px; font-weight: 600; color: #543448; }
@@ -70,6 +94,7 @@ import { LucideIcon } from './lucide-icon.component';
       color: #77717A;
       background: transparent;
       cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
     }
     .toast-dismiss:hover { background: #F4DDE3; color: #543448; }
     @media (max-width: 900px) {

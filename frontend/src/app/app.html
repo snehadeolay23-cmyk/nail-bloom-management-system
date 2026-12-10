@@ -42,11 +42,22 @@
         <app-lucide-icon name="search" [size]="18" />
         <input
           type="search"
-          placeholder="Search clients, appointments, payments..."
+          placeholder="Search clients, appointments, payments... (/)"
           aria-label="Global workspace search"
           [value]="globalSearch()"
           (input)="updateGlobalSearch($event)"
+          (keydown.escape)="clearGlobalSearch()"
         />
+        @if (globalSearch()) {
+          <button
+            type="button"
+            class="search-clear-btn"
+            aria-label="Clear search"
+            (click)="clearGlobalSearch()"
+          >
+            <app-lucide-icon name="x" [size]="14" />
+          </button>
+        }
       </label>
 
       <div class="topbar-actions">
@@ -121,9 +132,9 @@
                 <span>Artists &amp; Studio Hours</span>
                 <app-lucide-icon name="circle-user-round" [size]="16" />
               </button>
-              <button class="popover-item" type="button" (click)="api.loadAll(); profileMenuOpen.set(false)">
-                <span>Refresh Studio Data</span>
-                <app-lucide-icon name="refresh-cw" [size]="16" />
+              <button class="popover-item" type="button" (click)="refreshStudioData()" [disabled]="api.refreshing()">
+                <span>{{ api.refreshing() ? 'Refreshing Studio Data...' : 'Refresh Studio Data' }}</span>
+                <app-lucide-icon name="refresh-cw" [size]="16" [class.nb-spin]="api.refreshing()" />
               </button>
             </div>
           </div>
@@ -155,8 +166,10 @@
         </div>
       </div>
     } @else {
-      @switch (activeSection()) {
-        @case ('Appointments') {
+      @for (viewKey of [activeSection()]; track viewKey) {
+        <div class="nb-view-stage">
+          @switch (viewKey) {
+            @case ('Appointments') {
           <app-appointment-management
             [initialView]="appointmentView()"
             [externalSearch]="globalSearch()"
@@ -324,13 +337,13 @@
 
                 <div class="panel-list">
                   @for (appt of upcomingAppointments(); track appt.id) {
-                    <div class="panel-list-item">
+                    <button class="panel-list-item interactive" type="button" (click)="navigateTo('Appointments')">
                       <div class="panel-item-copy">
                         <strong>{{ appt.customerName }}</strong>
                         <small>{{ appt.serviceName }} · {{ formatDateTime(appt.startAt) }}</small>
                       </div>
                       <app-status-badge [status]="appt.status" />
-                    </div>
+                    </button>
                   } @empty {
                     <p class="nb-empty-state">No upcoming appointments scheduled.</p>
                   }
@@ -351,13 +364,13 @@
 
                 <div class="panel-list">
                   @for (client of recentCustomerActivity(); track client.id) {
-                    <div class="panel-list-item">
+                    <button class="panel-list-item interactive" type="button" (click)="navigateTo('Customers')">
                       <div class="panel-item-copy">
                         <strong>{{ client.fullName }}</strong>
                         <small>{{ client.appointmentCount }} visits · Last {{ formatDateOnly(client.lastVisit) }}</small>
                       </div>
                       <strong>₹{{ client.totalSpent.toLocaleString('en-IN') }}</strong>
-                    </div>
+                    </button>
                   } @empty {
                     <p class="nb-empty-state">No customer activity recorded yet.</p>
                   }
@@ -393,11 +406,13 @@
             </section>
           </div>
         }
+          }
+        </div>
       }
     }
 
     <footer class="page-footer footer-pad">
-      <span>© 2026 Nail Bloom by Sneha Deolay · Indiranagar, Bengaluru</span>
+      <span>© 2026 Nail Bloom by Sneha Deolay · Vidyanayan Nagar Bavdhan, Pune - Luxury Nail Studio</span>
       <span>Luxury nail care &amp; appointment management</span>
     </footer>
   </main>

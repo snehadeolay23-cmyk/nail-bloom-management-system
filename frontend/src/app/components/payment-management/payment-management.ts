@@ -1,4 +1,5 @@
 import { Component, computed, HostListener, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   NailBloomApiService,
@@ -6,13 +7,14 @@ import {
   type PaymentRecord,
   type PaymentStatus,
 } from '../../services/nail-bloom-api.service';
+import { DialogFocusDirective } from '../ui/dialog-focus.directive';
 import { LucideIcon } from '../ui/lucide-icon.component';
 import { StatusBadge } from '../ui/status-badge.component';
 
 @Component({
   selector: 'app-payment-management',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideIcon, StatusBadge],
+  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, DialogFocusDirective],
   templateUrl: './payment-management.html',
   styleUrl: './payment-management.scss'
 })
@@ -34,6 +36,14 @@ export class PaymentManagement {
     paymentMethod: ['UPI' as PaymentMethod, Validators.required],
     notes: [''],
   });
+
+  constructor() {
+    this.paymentForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.formError()) {
+        this.formError.set(null);
+      }
+    });
+  }
 
   protected readonly filteredPayments = computed(() => {
     const query = (this.searchTerm() || this.externalSearch()).trim().toLowerCase();

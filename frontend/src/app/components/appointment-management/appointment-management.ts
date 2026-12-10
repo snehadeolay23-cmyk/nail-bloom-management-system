@@ -1,4 +1,5 @@
 import { Component, computed, effect, HostListener, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   type ApiAppointmentStatus,
@@ -9,6 +10,7 @@ import {
   type PaymentStatus,
 } from '../../services/nail-bloom-api.service';
 import { ConfirmDialog } from '../ui/confirm-dialog.component';
+import { DialogFocusDirective } from '../ui/dialog-focus.directive';
 import { LucideIcon } from '../ui/lucide-icon.component';
 import { StatusBadge } from '../ui/status-badge.component';
 
@@ -40,7 +42,7 @@ const timeInputValue = (date: Date): string => {
 @Component({
   selector: 'app-appointment-management',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, ConfirmDialog],
+  imports: [ReactiveFormsModule, LucideIcon, StatusBadge, ConfirmDialog, DialogFocusDirective],
   templateUrl: './appointment-management.html',
   styleUrl: './appointment-management.scss'
 })
@@ -179,6 +181,12 @@ export class AppointmentManagement {
   });
 
   constructor() {
+    this.appointmentForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.formError()) {
+        this.formError.set(null);
+      }
+    });
+
     effect(() => {
       this.view.set(this.initialView());
     });
@@ -236,7 +244,11 @@ export class AppointmentManagement {
     this.openCreateWithPreset({});
   }
 
-  private openCreateWithPreset(preset: BookingPreset): void {
+  protected openCreateForDate(date: string): void {
+    this.openCreateWithPreset({}, date);
+  }
+
+  private openCreateWithPreset(preset: BookingPreset, overrideDate?: string): void {
     const services = this.api.activeServices();
     const staff = this.api.activeStaff();
     const customers = this.api.customers();
@@ -266,7 +278,7 @@ export class AppointmentManagement {
       newClientPhone: '',
       serviceId: matchedService?.id ?? '',
       staffId: matchedStaff?.id ?? '',
-      date: this.today,
+      date: overrideDate || this.today,
       time: '15:00',
       status: 'CONFIRMED',
       paymentStatus: 'UNPAID',
@@ -332,15 +344,22 @@ export class AppointmentManagement {
 
     let customerId = raw.customerId;
     if (this.dialogMode() === 'create' && this.newClientMode()) {
-      if (!raw.newClientName.trim() || !raw.newClientEmail.trim() || !raw.newClientPhone.trim()) {
+      const name = raw.newClientName.trim();
+      const email = raw.newClientEmail.trim();
+      const phone = raw.newClientPhone.trim();
+      if (!name || !email || !phone) {
         this.formError.set('Enter the new client’s name, email, and phone number.');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        this.formError.set('Enter a valid email address for the new client.');
         return;
       }
       try {
         const createdCustomer = await this.api.createCustomer({
-          fullName: raw.newClientName.trim(),
-          email: raw.newClientEmail.trim(),
-          phone: raw.newClientPhone.trim(),
+          fullName: name,
+          email,
+          phone,
         });
         customerId = createdCustomer.id;
       } catch (err) {

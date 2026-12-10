@@ -93,9 +93,17 @@ describe('AppointmentManagement', () => {
 
     expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
       .toContain('Enter the new client');
+
+    const nameInput = fixture.nativeElement.querySelector('#new-customer-name') as HTMLInputElement | null;
+    if (nameInput) {
+      nameInput.value = 'Ananya Rao';
+      nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    }
   });
 
-  it('filters appointments by search query and toggles calendar view', () => {
+  it('filters appointments by search query, clears search, and toggles calendar view', () => {
     const fixture = TestBed.createComponent(AppointmentManagement);
     fixture.detectChanges();
 
@@ -104,6 +112,12 @@ describe('AppointmentManagement', () => {
     search.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('tbody')?.textContent).toContain('No appointments match');
+
+    const clearBtn = fixture.nativeElement.querySelector('.search-clear-btn') as HTMLButtonElement | null;
+    expect(clearBtn).not.toBeNull();
+    clearBtn?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('tbody')?.textContent).toContain('Priya Sharma');
 
     const calendarBtn = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
       .find((b) => b.textContent?.includes('Calendar'));

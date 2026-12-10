@@ -1,4 +1,4 @@
-import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, OnInit, signal } from '@angular/core';
 import { AdminSidebar } from './components/admin-sidebar/admin-sidebar';
 import { AppointmentManagement } from './components/appointment-management/appointment-management';
 import { CustomerManagement } from './components/customer-management/customer-management';
@@ -37,6 +37,7 @@ const isSameDay = (a: Date, b: Date): boolean =>
   styleUrl: './app.scss'
 })
 export class App implements OnInit {
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
   protected readonly api = inject(NailBloomApiService);
 
   protected readonly sidebarOpen = signal(false);
@@ -175,11 +176,41 @@ export class App implements OnInit {
     void this.api.loadAll();
   }
 
-  @HostListener('document:keydown.escape')
-  protected handleEscapeKey(): void {
-    this.sidebarOpen.set(false);
-    this.notificationsOpen.set(false);
-    this.profileMenuOpen.set(false);
+  @HostListener('document:keydown', ['$event'])
+  protected handleGlobalKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.sidebarOpen.set(false);
+      this.notificationsOpen.set(false);
+      this.profileMenuOpen.set(false);
+      return;
+    }
+
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const target = event.target as HTMLElement | null;
+      const isEditing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+      if (!isEditing) {
+        const searchInput = this.hostEl.nativeElement.querySelector('.topbar-search input');
+        if (searchInput instanceof HTMLInputElement) {
+          event.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+      }
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected handleDocumentClick(event: MouseEvent): void {
+    if (!this.notificationsOpen() && !this.profileMenuOpen()) return;
+    const actionsEl = this.hostEl.nativeElement.querySelector('.topbar-actions');
+    if (actionsEl && event.target instanceof Node && !actionsEl.contains(event.target)) {
+      this.notificationsOpen.set(false);
+      this.profileMenuOpen.set(false);
+    }
   }
 
   protected toggleSidebar(): void {
@@ -197,14 +228,20 @@ export class App implements OnInit {
     if (section === 'Calendar') {
       this.activeSection.set('Calendar');
       this.appointmentView.set('calendar');
+      this.scrollViewportTop();
     } else if (section === 'Appointments') {
       this.activeSection.set('Appointments');
       this.appointmentView.set('list');
+      this.scrollViewportTop();
     } else if (section === 'Staff') {
       this.activeSection.set('Services');
-      setTimeout(() => document.getElementById('studio-staff-schedule')?.scrollIntoView({ behavior: 'smooth' }), 80);
+      setTimeout(
+        () => document.getElementById('studio-staff-schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        90
+      );
     } else {
       this.activeSection.set(section);
+      this.scrollViewportTop();
     }
 
     this.closeSidebar();
@@ -215,6 +252,7 @@ export class App implements OnInit {
     this.activeSection.set('Appointments');
     this.appointmentView.set('list');
     this.closeSidebar();
+    this.scrollViewportTop();
   }
 
   protected clearPrefill(): void {
@@ -227,6 +265,10 @@ export class App implements OnInit {
     }
   }
 
+  protected clearGlobalSearch(): void {
+    this.globalSearch.set('');
+  }
+
   protected toggleNotifications(): void {
     this.profileMenuOpen.set(false);
     this.notificationsOpen.update((v) => !v);
@@ -235,6 +277,17 @@ export class App implements OnInit {
   protected toggleProfileMenu(): void {
     this.notificationsOpen.set(false);
     this.profileMenuOpen.update((v) => !v);
+  }
+
+  protected refreshStudioData(): void {
+    this.profileMenuOpen.set(false);
+    void this.api.loadAll(true);
+  }
+
+  private scrollViewportTop(): void {
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   protected formatDateTime(iso: string): string {

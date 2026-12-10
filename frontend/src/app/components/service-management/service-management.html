@@ -22,6 +22,11 @@
           [value]="searchTerm()"
           (input)="setSearch($event)"
         />
+        @if (searchTerm()) {
+          <button type="button" class="search-clear-btn" aria-label="Clear service search" (click)="searchTerm.set('')">
+            <app-lucide-icon name="x" [size]="14" />
+          </button>
+        }
       </label>
 
       <div class="toolbar-selects">
@@ -80,6 +85,7 @@
             <button
               class="nb-btn nb-btn-secondary nb-btn-sm"
               type="button"
+              [disabled]="api.isBusy(service.id)"
               (click)="toggleActive(service)"
             >
               {{ service.active ? 'Deactivate' : 'Activate' }}
@@ -160,6 +166,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="service-form-title"
+      appDialogFocus
       (click)="$event.stopPropagation()"
     >
       <header class="nb-dialog-header">

@@ -42,6 +42,11 @@
           [value]="searchTerm()"
           (input)="setSearch($event)"
         />
+        @if (searchTerm()) {
+          <button type="button" class="search-clear-btn" aria-label="Clear payment search" (click)="searchTerm.set('')">
+            <app-lucide-icon name="x" [size]="14" />
+          </button>
+        }
       </label>
 
       <div class="toolbar-selects">
@@ -157,6 +162,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-dialog-title"
+      appDialogFocus
       (click)="$event.stopPropagation()"
     >
       <header class="nb-dialog-header">

@@ -1,0 +1,174 @@
+:host {
+  display: block;
+}
+
+.filter-card {
+  margin-bottom: 20px;
+}
+
+.toolbar-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbar-selects .nb-select {
+  min-width: 165px;
+}
+
+.service-card.inactive {
+  opacity: 0.78;
+}
+
+.category-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #543448;
+  background: rgba(255, 249, 245, 0.94);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.service-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.service-avail {
+  margin: 4px 0 0;
+  color: #77717A;
+  font-size: 12px;
+}
+
+.service-desc {
+  margin: 0;
+  color: #77717A;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.service-specs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FFF9F5;
+}
+
+.spec-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #77717A;
+  font-size: 13px;
+}
+
+.service-price {
+  color: #543448;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.card-icon-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.empty-span {
+  grid-column: 1 / -1;
+}
+
+.staff-section {
+  margin-top: 24px;
+  padding: 22px;
+}
+
+.staff-header {
+  margin-bottom: 16px;
+}
+
+.staff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.staff-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #F3E9EC;
+  border-radius: 12px;
+  background: #FFF9F5;
+}
+
+.staff-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.staff-top > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-top strong {
+  display: block;
+  font-size: 14px;
+}
+
+.staff-top small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #77717A;
+  font-size: 12px;
+}
+
+.staff-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #77717A;
+}
+
+.staff-meta strong {
+  color: #543448;
+}
+
+.field-spacer {
+  margin-top: 14px;
+}
+
+.active-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  color: #543448;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.active-checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: #543448;
+}
+
+@media (max-width: 900px) {
+  .staff-grid {
+    grid-template-columns: 1fr;
+  }
+}

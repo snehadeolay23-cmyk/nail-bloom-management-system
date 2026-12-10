@@ -1,124 +1,254 @@
-<div class="page-content appointment-page">
+<div class="page-content">
   <section class="welcome-row">
     <div>
-      <p class="eyebrow">KEEP YOUR DAY BLOOMING</p>
-      <h1>Appointments <span aria-hidden="true">✦</span></h1>
-      <p class="welcome-copy">Manage bookings, availability, and your studio schedule.</p>
+      <p class="eyebrow">BOOKINGS &amp; SCHEDULE</p>
+      <h1>Appointments <span class="gold-accent" aria-hidden="true">✦</span></h1>
+      <p class="welcome-copy">Manage salon visits, calendar slots, artist assignments, and settlement statuses.</p>
     </div>
-    <button class="primary-button" type="button" (click)="openCreateDialog()">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
-      Add appointment
+    <button class="nb-btn nb-btn-primary" type="button" (click)="openCreateDialog()">
+      <app-lucide-icon name="calendar-plus" [size]="18" />
+      <span>New appointment</span>
     </button>
   </section>
 
-  @if (message(); as currentMessage) {
-    <div class="user-message" [class.success]="currentMessage.kind === 'success'" [class.error]="currentMessage.kind === 'error'" role="status" aria-live="polite">
-      <span>{{ currentMessage.text }}</span>
-      <button type="button" aria-label="Dismiss message" (click)="message.set(null)">×</button>
-    </div>
-  }
-
-  <section class="appointment-stats" aria-label="Appointment overview">
-    <article class="card mini-stat"><span class="stat-icon pink">▦</span><span><small>All bookings</small><strong>{{ appointments().length }}</strong></span></article>
-    <article class="card mini-stat"><span class="stat-icon green">✓</span><span><small>Confirmed</small><strong>{{ confirmedCount() }}</strong></span></article>
-    <article class="card mini-stat"><span class="stat-icon gold">◷</span><span><small>Awaiting confirmation</small><strong>{{ pendingCount() }}</strong></span></article>
+  <section class="appointment-stats" aria-label="Appointment summary">
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon blush" aria-hidden="true"><app-lucide-icon name="calendar-days" [size]="20" /></span>
+      <div>
+        <small>Total bookings</small>
+        <strong>{{ api.appointments().length }}</strong>
+      </div>
+    </article>
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon sage" aria-hidden="true"><app-lucide-icon name="check-circle-2" [size]="20" /></span>
+      <div>
+        <small>Confirmed &amp; active</small>
+        <strong>{{ confirmedCount() }}</strong>
+      </div>
+    </article>
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon gold" aria-hidden="true"><app-lucide-icon name="clock" [size]="20" /></span>
+      <div>
+        <small>Pending confirmation</small>
+        <strong>{{ pendingCount() }}</strong>
+      </div>
+    </article>
   </section>
 
-  <section class="card appointments-card">
+  <section class="nb-card">
     <div class="management-toolbar">
-      <div class="view-switch" role="group" aria-label="Appointment view">
-        <button type="button" [class.selected]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">
-          <span aria-hidden="true">☷</span> List
-        </button>
-        <button type="button" [class.selected]="view() === 'calendar'" [attr.aria-pressed]="view() === 'calendar'" (click)="view.set('calendar')">
-          <span aria-hidden="true">▦</span> Calendar
-        </button>
+      <div class="toolbar-left">
+        <div class="view-switch" role="group" aria-label="Appointment view mode">
+          <button type="button" [class.selected]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">
+            <app-lucide-icon name="filter" [size]="15" />
+            <span>List</span>
+          </button>
+          <button type="button" [class.selected]="view() === 'calendar'" [attr.aria-pressed]="view() === 'calendar'" (click)="view.set('calendar')">
+            <app-lucide-icon name="calendar-days" [size]="15" />
+            <span>Calendar</span>
+          </button>
+        </div>
+
+        @if (view() === 'list') {
+          <div class="period-tabs" role="group" aria-label="Timeframe filter">
+            <button type="button" [class.active]="periodFilter() === 'all'" (click)="periodFilter.set('all'); dateFilter.set('')">All</button>
+            <button type="button" [class.active]="periodFilter() === 'daily'" (click)="periodFilter.set('daily'); dateFilter.set('')">Daily</button>
+            <button type="button" [class.active]="periodFilter() === 'weekly'" (click)="periodFilter.set('weekly'); dateFilter.set('')">Weekly</button>
+            <button type="button" [class.active]="periodFilter() === 'monthly'" (click)="periodFilter.set('monthly'); dateFilter.set('')">Monthly</button>
+          </div>
+        }
       </div>
+
       @if (view() === 'list') {
         <div class="filters">
-          <label class="search-box">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" /><path d="m13.2 13.2 4 4" /></svg>
-            <input type="search" placeholder="Search name, service..." aria-label="Search appointments" [value]="searchTerm()" (input)="setSearch($event)" />
+          <label class="nb-search-box">
+            <app-lucide-icon name="search" [size]="17" />
+            <input
+              type="search"
+              placeholder="Search client, service, artist..."
+              aria-label="Search appointments"
+              [value]="searchTerm()"
+              (input)="setSearch($event)"
+            />
           </label>
-          <label class="filter-field">
-            <span class="visually-hidden">Filter by status</span>
-            <select [value]="statusFilter()" (change)="setStatusFilter($event)">
-              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+
+          <label>
+            <span class="visually-hidden">Booking status</span>
+            <select class="nb-select" [value]="statusFilter()" (change)="setStatusFilter($event)">
+              <option value="ALL">All statuses</option>
+              @for (st of statusOptions; track st) {
+                <option [value]="st">{{ api.formatStatusLabel(st) }}</option>
+              }
             </select>
           </label>
-          <label class="filter-field service-filter">
-            <span class="visually-hidden">Filter by service</span>
-            <select [value]="serviceFilter()" (change)="setServiceFilter($event)">
-              <option>All services</option>
-              @for (service of services; track service) { <option [value]="service">{{ service }}</option> }
+
+          <label>
+            <span class="visually-hidden">Payment status</span>
+            <select class="nb-select" [value]="paymentFilter()" (change)="setPaymentFilter($event)">
+              <option value="ALL">All payments</option>
+              <option value="PAID">Paid</option>
+              <option value="PARTIAL">Partial</option>
+              <option value="UNPAID">Unpaid</option>
             </select>
           </label>
-          <label class="date-filter">
-            <span class="visually-hidden">Filter by date</span>
-            <input type="date" aria-label="Filter by date" [value]="dateFilter()" (input)="setDateFilter($event)" />
+
+          <label>
+            <span class="visually-hidden">Date filter</span>
+            <input class="nb-input date-input" type="date" aria-label="Filter by date" [value]="dateFilter()" (input)="setDateFilter($event)" />
           </label>
-          <button class="clear-filters" type="button" (click)="clearFilters()">Clear</button>
+
+          <button class="nb-btn nb-btn-ghost nb-btn-sm" type="button" (click)="clearFilters()">Reset</button>
         </div>
       } @else {
         <div class="calendar-controls">
-          <button class="outline-button" type="button" (click)="goToToday()">Today</button>
-          <button class="month-arrow" type="button" aria-label="Previous month" (click)="changeMonth(-1)">‹</button>
-          <strong>{{ calendarTitle() }}</strong>
-          <button class="month-arrow" type="button" aria-label="Next month" (click)="changeMonth(1)">›</button>
+          <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="goToToday()">Today</button>
+          <button class="nb-icon-btn" type="button" aria-label="Previous month" (click)="changeMonth(-1)">
+            <app-lucide-icon name="chevron-left" [size]="18" />
+          </button>
+          <strong class="calendar-month-title">{{ calendarTitle() }}</strong>
+          <button class="nb-icon-btn" type="button" aria-label="Next month" (click)="changeMonth(1)">
+            <app-lucide-icon name="chevron-right" [size]="18" />
+          </button>
         </div>
       }
     </div>
 
     @if (view() === 'list') {
-      <div class="table-wrap">
+      <div class="nb-table-wrap desktop-table">
         <table>
           <thead>
             <tr>
-              <th scope="col">CLIENT</th>
-              <th scope="col">SERVICE</th>
-              <th scope="col">DATE &amp; TIME</th>
-              <th scope="col">STAFF</th>
-              <th scope="col">STATUS</th>
-              <th scope="col" class="amount-heading">AMOUNT</th>
+              <th scope="col">Client</th>
+              <th scope="col">Service</th>
+              <th scope="col">Date &amp; Time</th>
+              <th scope="col">Artist</th>
+              <th scope="col">Booking</th>
+              <th scope="col">Payment</th>
+              <th scope="col" class="amount-heading">Price</th>
               <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            @for (appointment of filteredAppointments(); track appointment.id) {
+            @for (appt of filteredAppointments(); track appt.id) {
               <tr>
                 <td>
                   <div class="client-cell">
-                    <span class="client-avatar rose">{{ initials(appointment.client) }}</span>
-                    <span><strong>{{ appointment.client }}</strong><small>{{ appointment.email }}</small></span>
+                    <span class="client-avatar" aria-hidden="true">{{ initials(appt.customerName) }}</span>
+                    <span>
+                      <strong>{{ appt.customerName }}</strong>
+                      <small>{{ appt.customerPhone }}</small>
+                    </span>
                   </div>
                 </td>
-                <td class="service-cell">{{ appointment.service }}</td>
-                <td class="time-cell"><strong>{{ formatDate(appointment.date) }}</strong><small>{{ formatTime(appointment.time) }}</small></td>
-                <td class="staff-cell">{{ appointment.staff }}</td>
-                <td><span [class]="'status-pill ' + statusTone(appointment.status)">{{ appointment.status }}</span></td>
-                <td class="amount-cell">₹{{ appointment.amount.toLocaleString('en-IN') }}</td>
+                <td>
+                  <div class="service-cell">
+                    <strong>{{ appt.serviceName }}</strong>
+                    <small>{{ appt.durationMinutes }} min</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="time-cell">
+                    <strong>{{ formatDate(appt.startAt) }}</strong>
+                    <small>{{ formatTime(appt.startAt) }}</small>
+                  </div>
+                </td>
+                <td>{{ appt.staffName }}</td>
+                <td><app-status-badge [status]="appt.status" /></td>
+                <td><app-status-badge [status]="appt.paymentStatus" /></td>
+                <td class="amount-cell">₹{{ appt.totalAmount.toLocaleString('en-IN') }}</td>
                 <td>
                   <div class="row-actions">
-                    @if (appointment.status === 'Pending') {
-                      <button class="action-link confirm-action" type="button" (click)="confirmAppointment(appointment)">Confirm</button>
+                    @if (appt.status === 'PENDING') {
+                      <button
+                        class="nb-btn nb-btn-soft nb-btn-sm"
+                        type="button"
+                        (click)="quickConfirm(appt)"
+                      >
+                        Confirm
+                      </button>
                     }
-                    @if (canManage(appointment)) {
-                      <button class="action-menu" type="button" [attr.aria-label]="'Edit ' + appointment.client + '\'s appointment'" (click)="openEditDialog(appointment)">Edit</button>
-                      <button class="action-menu" type="button" [attr.aria-label]="'Reschedule ' + appointment.client + '\'s appointment'" (click)="openRescheduleDialog(appointment)">Reschedule</button>
-                      <button class="action-menu cancel-action" type="button" [attr.aria-label]="'Cancel ' + appointment.client + '\'s appointment'" (click)="requestCancellation(appointment)">Cancel</button>
+                    <button
+                      class="nb-icon-btn"
+                      type="button"
+                      title="Edit appointment"
+                      [attr.aria-label]="'Edit ' + appt.customerName + ' appointment'"
+                      (click)="openEditDialog(appt, 'edit')"
+                    >
+                      <app-lucide-icon name="pencil" [size]="16" />
+                    </button>
+                    @if (canManage(appt)) {
+                      <button
+                        class="nb-btn nb-btn-secondary nb-btn-sm"
+                        type="button"
+                        (click)="openEditDialog(appt, 'reschedule')"
+                      >
+                        Reschedule
+                      </button>
+                      <button
+                        class="nb-btn nb-btn-ghost nb-btn-sm"
+                        type="button"
+                        (click)="confirmAction.set({ kind: 'cancel', appointment: appt })"
+                      >
+                        Cancel
+                      </button>
                     }
+                    <button
+                      class="nb-icon-btn danger"
+                      type="button"
+                      title="Delete appointment"
+                      [attr.aria-label]="'Delete ' + appt.customerName + ' appointment'"
+                      (click)="confirmAction.set({ kind: 'delete', appointment: appt })"
+                    >
+                      <app-lucide-icon name="trash-2" [size]="16" />
+                    </button>
                   </div>
                 </td>
               </tr>
             } @empty {
-              <tr><td class="empty-state" colspan="7">No appointments match these filters. Try changing your search or add a booking.</td></tr>
+              <tr>
+                <td colspan="8" class="empty-state">No appointments match these filters. Try adjusting your timeframe or add a new booking.</td>
+              </tr>
             }
           </tbody>
         </table>
       </div>
+
+      <div class="nb-mobile-list">
+        @for (appt of filteredAppointments(); track appt.id) {
+          <article class="nb-mobile-card">
+            <div class="nb-mobile-card-head">
+              <div class="client-cell">
+                <span class="client-avatar" aria-hidden="true">{{ initials(appt.customerName) }}</span>
+                <span>
+                  <strong>{{ appt.customerName }}</strong>
+                  <small>{{ appt.serviceName }} · {{ appt.durationMinutes }}m</small>
+                </span>
+              </div>
+              <app-status-badge [status]="appt.status" />
+            </div>
+            <div class="nb-mobile-meta">
+              <div><small>Date &amp; Time</small>{{ formatDate(appt.startAt) }} · {{ formatTime(appt.startAt) }}</div>
+              <div><small>Artist</small>{{ appt.staffName }}</div>
+              <div><small>Payment</small><app-status-badge [status]="appt.paymentStatus" /></div>
+              <div><small>Amount</small>₹{{ appt.totalAmount.toLocaleString('en-IN') }}</div>
+            </div>
+            <div class="mobile-actions">
+              @if (appt.status === 'PENDING') {
+                <button class="nb-btn nb-btn-soft nb-btn-sm" type="button" (click)="quickConfirm(appt)">Confirm</button>
+              }
+              <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="openEditDialog(appt, 'edit')">Edit</button>
+              @if (canManage(appt)) {
+                <button class="nb-btn nb-btn-ghost nb-btn-sm" type="button" (click)="confirmAction.set({ kind: 'cancel', appointment: appt })">Cancel</button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <div class="nb-empty-state">No appointments match these filters.</div>
+        }
+      </div>
+
       <footer class="table-footer">
-        <span>Showing <strong>{{ filteredAppointments().length }}</strong> of {{ appointments().length }} appointments</span>
-        <span>Sample data · Changes are stored for this session</span>
+        <span>Showing <strong>{{ filteredAppointments().length }}</strong> of {{ api.appointments().length }} appointments</span>
       </footer>
     } @else {
       <div class="calendar-wrap">
@@ -127,113 +257,186 @@
         </div>
         <div class="calendar-grid">
           @for (day of calendarDays(); track day.date) {
-            <button class="calendar-day" type="button" [class.outside-month]="!day.inCurrentMonth" [class.current-day]="day.isToday" [attr.aria-label]="formatDate(day.date) + ', ' + day.appointments.length + ' appointments'" (click)="showDay(day.date)">
+            <button
+              class="calendar-day"
+              type="button"
+              [class.outside-month]="!day.inCurrentMonth"
+              [class.current-day]="day.isToday"
+              [attr.aria-label]="formatDate(day.date) + ', ' + day.appointments.length + ' appointments'"
+              (click)="showDay(day.date)"
+            >
               <span class="day-number">{{ day.day }}</span>
-              @for (appointment of day.appointments.slice(0, 2); track appointment.id) {
-                <span class="calendar-event" [class]="'calendar-event ' + statusTone(appointment.status)">{{ appointment.time }} · {{ appointment.client }}</span>
+              @for (appt of day.appointments.slice(0, 2); track appt.id) {
+                <span [class]="'calendar-event ' + statusTone(appt.status)">
+                  {{ formatTime(appt.startAt) }} · {{ appt.customerName }}
+                </span>
               }
-              @if (day.appointments.length > 2) { <span class="more-events">+{{ day.appointments.length - 2 }} more</span> }
+              @if (day.appointments.length > 2) {
+                <span class="more-events">+{{ day.appointments.length - 2 }} more</span>
+              }
             </button>
           }
         </div>
-        <p class="calendar-hint">Select a day to see its appointments.</p>
+        <p class="calendar-hint">Select any date to inspect and manage its bookings.</p>
       </div>
     }
   </section>
-
-  <footer class="page-footer">
-    <span>© 2024 Nail Bloom by Sneha Deolay</span>
-    <span>Made with <span class="footer-heart" aria-label="love">♥</span> for beautiful nails</span>
-  </footer>
 </div>
 
 @if (dialogOpen()) {
-  <div class="dialog-backdrop" (click)="closeDialog()">
-    <section class="appointment-dialog" role="dialog" aria-modal="true" aria-labelledby="appointment-dialog-title" (click)="$event.stopPropagation()">
-      <header class="dialog-heading">
+  <div class="nb-modal-backdrop" (click)="closeDialog()">
+    <section
+      class="nb-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="appointment-dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
         <div>
-          <p class="eyebrow">NAIL BLOOM STUDIO</p>
+          <p class="eyebrow">NAIL BLOOM SCHEDULE</p>
           <h2 id="appointment-dialog-title">
             @switch (dialogMode()) {
-              @case ('create') { Add appointment }
+              @case ('create') { Schedule appointment }
               @case ('edit') { Edit appointment }
               @case ('reschedule') { Reschedule appointment }
             }
           </h2>
         </div>
-        <button class="dialog-close" type="button" aria-label="Close appointment form" (click)="closeDialog()">×</button>
+        <button class="nb-icon-btn" type="button" aria-label="Close appointment dialog" (click)="closeDialog()">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
       </header>
 
       <form [formGroup]="appointmentForm" (ngSubmit)="saveAppointment()" novalidate>
         @if (dialogMode() !== 'reschedule') {
-          <div class="form-grid">
-            <label class="form-field">
-              <span>Client name <b>*</b></span>
-              <input type="text" formControlName="client" autocomplete="name" [attr.aria-invalid]="appointmentForm.controls.client.touched && appointmentForm.controls.client.invalid" required />
-              @if (appointmentForm.controls.client.touched && appointmentForm.controls.client.invalid) { <small class="field-error">Enter a client name (at least 2 characters).</small> }
-            </label>
-            <label class="form-field">
-              <span>Email address <b>*</b></span>
-              <input type="email" formControlName="email" autocomplete="email" [attr.aria-invalid]="appointmentForm.controls.email.touched && appointmentForm.controls.email.invalid" required />
-              @if (appointmentForm.controls.email.touched && appointmentForm.controls.email.invalid) { <small class="field-error">Enter a valid email address.</small> }
-            </label>
-            <label class="form-field">
-              <span>Phone number <b>*</b></span>
-              <input type="tel" formControlName="phone" autocomplete="tel" [attr.aria-invalid]="appointmentForm.controls.phone.touched && appointmentForm.controls.phone.invalid" required />
-              @if (appointmentForm.controls.phone.touched && appointmentForm.controls.phone.invalid) { <small class="field-error">Enter a phone number.</small> }
-            </label>
-            <label class="form-field">
-              <span>Service <b>*</b></span>
-              <select formControlName="service" [attr.aria-invalid]="appointmentForm.controls.service.touched && appointmentForm.controls.service.invalid" required>
-                <option value="" disabled>Select a service</option>
-                @for (service of services; track service) { <option [value]="service">{{ service }}</option> }
+          <div class="client-mode-row">
+            <span class="nb-field-label">Client <b>*</b></span>
+            @if (dialogMode() === 'create') {
+              <button
+                type="button"
+                class="text-link"
+                (click)="newClientMode.set(!newClientMode())"
+              >
+                {{ newClientMode() ? 'Select existing client' : '+ Quick add new client' }}
+              </button>
+            }
+          </div>
+
+          @if (newClientMode() && dialogMode() === 'create') {
+            <div class="nb-form-grid new-client-box">
+              <label class="nb-field">
+                <span class="nb-field-label">Client name <b>*</b></span>
+                <input class="nb-input" type="text" formControlName="newClientName" placeholder="Full name" />
+              </label>
+              <label class="nb-field">
+                <span class="nb-field-label">Phone <b>*</b></span>
+                <input class="nb-input" type="tel" formControlName="newClientPhone" placeholder="+91 98765 43210" />
+              </label>
+              <label class="nb-field full-span">
+                <span class="nb-field-label">Email <b>*</b></span>
+                <input class="nb-input" type="email" formControlName="newClientEmail" placeholder="client@email.com" />
+              </label>
+            </div>
+          } @else {
+            <label class="nb-field">
+              <select class="nb-select" formControlName="customerId" [attr.aria-invalid]="appointmentForm.controls.customerId.invalid">
+                @for (c of api.customers(); track c.id) {
+                  <option [value]="c.id">{{ c.fullName }} · {{ c.phone }}</option>
+                }
               </select>
-              @if (appointmentForm.controls.service.touched && appointmentForm.controls.service.invalid) { <small class="field-error">Choose a service.</small> }
+            </label>
+          }
+
+          <div class="nb-form-grid field-spacer">
+            <label class="nb-field">
+              <span class="nb-field-label">Nail Service <b>*</b></span>
+              <select class="nb-select" formControlName="serviceId" (change)="onServiceSelect()">
+                @for (s of api.activeServices(); track s.id) {
+                  <option [value]="s.id">{{ s.name }} ({{ s.durationMinutes }}m · ₹{{ s.price }})</option>
+                }
+              </select>
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Artist / Staff <b>*</b></span>
+              <select class="nb-select" formControlName="staffId">
+                @for (st of api.activeStaff(); track st.id) {
+                  <option [value]="st.id">{{ st.fullName }}</option>
+                }
+              </select>
             </label>
           </div>
         }
 
-        <div class="form-grid schedule-fields">
-          <label class="form-field">
-            <span>Date <b>*</b></span>
-            <input type="date" formControlName="date" [attr.aria-invalid]="appointmentForm.controls.date.touched && appointmentForm.controls.date.invalid" required />
-            @if (appointmentForm.controls.date.touched && appointmentForm.controls.date.invalid) { <small class="field-error">Choose an appointment date.</small> }
+        <div class="nb-form-grid field-spacer">
+          <label class="nb-field">
+            <span class="nb-field-label">Date <b>*</b></span>
+            <input class="nb-input" type="date" formControlName="date" required />
           </label>
-          <label class="form-field">
-            <span>Time <b>*</b></span>
-            <input type="time" formControlName="time" [attr.aria-invalid]="appointmentForm.controls.time.touched && appointmentForm.controls.time.invalid" required />
-            @if (appointmentForm.controls.time.touched && appointmentForm.controls.time.invalid) { <small class="field-error">Choose an appointment time.</small> }
+          <label class="nb-field">
+            <span class="nb-field-label">Start time <b>*</b></span>
+            <input class="nb-input" type="time" formControlName="time" required />
           </label>
-          @if (dialogMode() !== 'reschedule') {
-            <label class="form-field">
-              <span>Staff member <b>*</b></span>
-              <select formControlName="staff" [attr.aria-invalid]="appointmentForm.controls.staff.touched && appointmentForm.controls.staff.invalid" required>
-                <option value="" disabled>Select a staff member</option>
-                @for (staff of staffMembers; track staff) { <option [value]="staff">{{ staff }}</option> }
-              </select>
-              @if (appointmentForm.controls.staff.touched && appointmentForm.controls.staff.invalid) { <small class="field-error">Choose a staff member.</small> }
-            </label>
-            <label class="form-field">
-              <span>Amount (₹) <b>*</b></span>
-              <input type="number" formControlName="amount" min="0" step="50" [attr.aria-invalid]="appointmentForm.controls.amount.touched && appointmentForm.controls.amount.invalid" required />
-              @if (appointmentForm.controls.amount.touched && appointmentForm.controls.amount.invalid) { <small class="field-error">Enter an amount of zero or more.</small> }
-            </label>
-          }
         </div>
 
         @if (dialogMode() !== 'reschedule') {
-          <label class="form-field notes-field">
-            <span>Notes <small>(optional)</small></span>
-            <textarea formControlName="notes" rows="3" placeholder="Any preferences or details for this visit"></textarea>
+          <div class="nb-form-grid field-spacer">
+            <label class="nb-field">
+              <span class="nb-field-label">Booking status <b>*</b></span>
+              <select class="nb-select" formControlName="status">
+                @for (st of statusOptions; track st) {
+                  <option [value]="st">{{ api.formatStatusLabel(st) }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Payment status <b>*</b></span>
+              <select class="nb-select" formControlName="paymentStatus" (change)="onPaymentStatusSelect()">
+                <option value="UNPAID">Unpaid</option>
+                <option value="PARTIAL">Partial</option>
+                <option value="PAID">Paid</option>
+              </select>
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Paid amount (₹)</span>
+              <input class="nb-input" type="number" min="0" step="50" formControlName="paidAmount" />
+            </label>
+
+            <label class="nb-field">
+              <span class="nb-field-label">Payment method</span>
+              <select class="nb-select" formControlName="paymentMethod">
+                <option value="UPI">UPI</option>
+                <option value="CARD">Card</option>
+                <option value="CASH">Cash</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="nb-field field-spacer">
+            <span class="nb-field-label">Notes</span>
+            <textarea class="nb-textarea" formControlName="notes" placeholder="Preferred nail shape, shades, or allergy notes"></textarea>
           </label>
         }
-        @if (message(); as currentMessage) {
-          @if (currentMessage.kind === 'error') { <p class="form-message" role="alert">{{ currentMessage.text }}</p> }
+
+        @if (selectedService(); as svc) {
+          <div class="duration-price-preview">
+            <span>Duration: <strong>{{ svc.durationMinutes }} min</strong></span>
+            <span>Service price: <strong>₹{{ svc.price.toLocaleString('en-IN') }}</strong></span>
+          </div>
         }
-        <footer class="dialog-actions">
-          <button class="outline-button" type="button" (click)="closeDialog()">Close</button>
-          <button class="primary-button" type="submit">
-            @if (dialogMode() === 'reschedule') { Save new time } @else { Save appointment }
+
+        @if (formError()) {
+          <p class="nb-form-alert" role="alert">{{ formError() }}</p>
+        }
+
+        <footer class="nb-dialog-actions">
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeDialog()">Close</button>
+          <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+            {{ api.saving() ? 'Saving...' : (dialogMode() === 'reschedule' ? 'Save new slot' : 'Save appointment') }}
           </button>
         </footer>
       </form>
@@ -241,16 +444,14 @@
   </div>
 }
 
-@if (cancelTarget(); as appointment) {
-  <div class="dialog-backdrop" (click)="closeCancellation()">
-    <section class="confirmation-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cancel-dialog-title" (click)="$event.stopPropagation()">
-      <div class="cancel-icon" aria-hidden="true">!</div>
-      <h2 id="cancel-dialog-title">Cancel this appointment?</h2>
-      <p>{{ appointment.client }}’s {{ appointment.service }} appointment on {{ formatDate(appointment.date) }} at {{ formatTime(appointment.time) }} will be marked as cancelled.</p>
-      <div class="dialog-actions">
-        <button class="outline-button" type="button" (click)="closeCancellation()">Keep appointment</button>
-        <button class="danger-button" type="button" (click)="cancelAppointment()">Yes, cancel</button>
-      </div>
-    </section>
-  </div>
-}
+<app-confirm-dialog
+  [open]="!!confirmAction()"
+  [title]="confirmAction()?.kind === 'delete' ? 'Delete appointment?' : 'Cancel this appointment?'"
+  [message]="confirmAction() ? (confirmAction()!.kind === 'delete'
+    ? 'Permanently delete ' + confirmAction()!.appointment.customerName + '\'s appointment and linked payment record?'
+    : 'Mark ' + confirmAction()!.appointment.customerName + '\'s ' + confirmAction()!.appointment.serviceName + ' appointment as cancelled?') : ''"
+  [confirmLabel]="confirmAction()?.kind === 'delete' ? 'Delete booking' : 'Yes, cancel'"
+  [busy]="api.saving()"
+  (confirmed)="executeConfirmAction()"
+  (cancelled)="confirmAction.set(null)"
+/>

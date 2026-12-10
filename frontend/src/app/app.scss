@@ -1,5 +1,26 @@
 :host {
   display: block;
   min-height: 100vh;
-  color: #49332c;
+}
+
+.booking-count-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #543448;
+  background: #F4DDE3;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.footer-pad {
+  width: min(100%, 1440px);
+  margin: auto auto 0;
+  padding: 16px 32px 24px;
+}
+
+@media (max-width: 1024px) {
+  .footer-pad {
+    padding: 16px 20px 24px;
+  }
 }

@@ -1,0 +1,231 @@
+<div class="page-content">
+  <section class="welcome-row">
+    <div>
+      <p class="eyebrow">REVENUE &amp; SETTLEMENTS</p>
+      <h1>Payments <span class="gold-accent" aria-hidden="true">✦</span></h1>
+      <p class="welcome-copy">Track appointment billing, record partial or full settlements, and monitor pending balances.</p>
+    </div>
+  </section>
+
+  <section class="payment-stats" aria-label="Payment totals">
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon blush" aria-hidden="true"><app-lucide-icon name="chart-no-axes-combined" [size]="20" /></span>
+      <div>
+        <small>Total Billed</small>
+        <strong>₹{{ totalBilled().toLocaleString('en-IN') }}</strong>
+      </div>
+    </article>
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon sage" aria-hidden="true"><app-lucide-icon name="check-circle-2" [size]="20" /></span>
+      <div>
+        <small>Paid Amount</small>
+        <strong>₹{{ totalPaid().toLocaleString('en-IN') }}</strong>
+      </div>
+    </article>
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon gold" aria-hidden="true"><app-lucide-icon name="wallet" [size]="20" /></span>
+      <div>
+        <small>Pending Amount</small>
+        <strong>₹{{ totalPending().toLocaleString('en-IN') }}</strong>
+      </div>
+    </article>
+  </section>
+
+  <section class="nb-card">
+    <div class="management-toolbar">
+      <label class="nb-search-box">
+        <app-lucide-icon name="search" [size]="18" />
+        <input
+          type="search"
+          placeholder="Search client, service, or notes..."
+          aria-label="Search payment transactions"
+          [value]="searchTerm()"
+          (input)="setSearch($event)"
+        />
+      </label>
+
+      <div class="toolbar-selects">
+        <label>
+          <span class="visually-hidden">Filter by payment status</span>
+          <select class="nb-select" [value]="statusFilter()" (change)="setStatusFilter($event)">
+            <option value="ALL">All payment statuses</option>
+            <option value="PAID">Paid</option>
+            <option value="PARTIAL">Partial</option>
+            <option value="UNPAID">Unpaid</option>
+          </select>
+        </label>
+
+        <label>
+          <span class="visually-hidden">Filter by payment method</span>
+          <select class="nb-select" [value]="methodFilter()" (change)="setMethodFilter($event)">
+            <option value="ALL">All methods</option>
+            <option value="UPI">UPI</option>
+            <option value="CARD">Card</option>
+            <option value="CASH">Cash</option>
+            <option value="BANK_TRANSFER">Bank Transfer</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="nb-table-wrap desktop-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Client &amp; Service</th>
+            <th scope="col">Transaction Date</th>
+            <th scope="col">Method</th>
+            <th scope="col" class="amount-heading">Total</th>
+            <th scope="col" class="amount-heading">Paid</th>
+            <th scope="col" class="amount-heading">Pending</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payment of filteredPayments(); track payment.id) {
+            <tr>
+              <td>
+                <div class="payment-client">
+                  <strong>{{ payment.customerName }}</strong>
+                  <small>{{ payment.serviceName }}</small>
+                </div>
+              </td>
+              <td>{{ formatDate(payment.transactionDate) }}</td>
+              <td>{{ api.formatMethodLabel(payment.paymentMethod) }}</td>
+              <td class="amount-cell">₹{{ payment.totalAmount.toLocaleString('en-IN') }}</td>
+              <td class="amount-cell paid-text">₹{{ payment.paidAmount.toLocaleString('en-IN') }}</td>
+              <td class="amount-cell">₹{{ payment.pendingAmount.toLocaleString('en-IN') }}</td>
+              <td><app-status-badge [status]="payment.paymentStatus" /></td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    class="nb-btn nb-btn-secondary nb-btn-sm"
+                    type="button"
+                    (click)="openEditor(payment)"
+                  >
+                    <app-lucide-icon name="pencil" [size]="14" />
+                    <span>Update</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="empty-state">No payment transactions match your filters.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="nb-mobile-list">
+      @for (payment of filteredPayments(); track payment.id) {
+        <article class="nb-mobile-card">
+          <div class="nb-mobile-card-head">
+            <div class="payment-client">
+              <strong>{{ payment.customerName }}</strong>
+              <small>{{ payment.serviceName }}</small>
+            </div>
+            <app-status-badge [status]="payment.paymentStatus" />
+          </div>
+          <div class="nb-mobile-meta">
+            <div><small>Total</small>₹{{ payment.totalAmount.toLocaleString('en-IN') }}</div>
+            <div><small>Paid / Pending</small>₹{{ payment.paidAmount.toLocaleString('en-IN') }} / ₹{{ payment.pendingAmount.toLocaleString('en-IN') }}</div>
+            <div><small>Method</small>{{ api.formatMethodLabel(payment.paymentMethod) }}</div>
+            <div><small>Date</small>{{ formatDate(payment.transactionDate) }}</div>
+          </div>
+          <div class="mobile-actions">
+            <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="openEditor(payment)">Record / Update</button>
+          </div>
+        </article>
+      } @empty {
+        <div class="nb-empty-state">No transactions match your filters.</div>
+      }
+    </div>
+
+    <footer class="table-footer">
+      <span>Showing <strong>{{ filteredPayments().length }}</strong> of {{ api.payments().length }} transactions</span>
+    </footer>
+  </section>
+</div>
+
+@if (editingPayment(); as payment) {
+  <div class="nb-modal-backdrop" (click)="closeEditor()">
+    <section
+      class="nb-dialog payment-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="payment-dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
+        <div>
+          <p class="eyebrow">SETTLEMENT</p>
+          <h2 id="payment-dialog-title">Record payment</h2>
+          <p class="dialog-sub">{{ payment.customerName }} · {{ payment.serviceName }}</p>
+        </div>
+        <button class="nb-icon-btn" type="button" aria-label="Close payment dialog" (click)="closeEditor()">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="payment-summary-strip">
+        <div><small>Total Bill</small><strong>₹{{ payment.totalAmount.toLocaleString('en-IN') }}</strong></div>
+        <div><small>Paid</small><strong>₹{{ (paymentForm.controls.paidAmount.value || 0).toLocaleString('en-IN') }}</strong></div>
+        <div><small>Remaining</small><strong>₹{{ remainingPreview(payment.totalAmount).toLocaleString('en-IN') }}</strong></div>
+      </div>
+
+      <form [formGroup]="paymentForm" (ngSubmit)="savePayment()" novalidate>
+        <div class="nb-form-grid">
+          <label class="nb-field">
+            <span class="nb-field-label">Payment status <b>*</b></span>
+            <select class="nb-select" formControlName="paymentStatus" (change)="onStatusChange()">
+              <option value="PAID">Paid</option>
+              <option value="PARTIAL">Partial</option>
+              <option value="UNPAID">Unpaid</option>
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Payment method <b>*</b></span>
+            <select class="nb-select" formControlName="paymentMethod">
+              <option value="UPI">UPI</option>
+              <option value="CARD">Card</option>
+              <option value="CASH">Cash</option>
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Paid amount (₹) <b>*</b></span>
+          <input
+            class="nb-input"
+            type="number"
+            min="0"
+            [max]="payment.totalAmount"
+            step="50"
+            formControlName="paidAmount"
+          />
+        </label>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Reference notes</span>
+          <textarea class="nb-textarea" formControlName="notes" placeholder="UPI reference ID, receipt number, or remarks"></textarea>
+        </label>
+
+        @if (formError()) {
+          <p class="nb-form-alert" role="alert">{{ formError() }}</p>
+        }
+
+        <footer class="nb-dialog-actions">
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeEditor()">Cancel</button>
+          <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+            {{ api.saving() ? 'Saving...' : 'Save payment' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

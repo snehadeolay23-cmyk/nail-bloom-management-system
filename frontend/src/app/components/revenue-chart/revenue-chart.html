@@ -1,45 +1,93 @@
 <article class="card revenue-card">
   <div class="card-heading">
     <div>
-      <p class="eyebrow">YOUR STUDIO AT A GLANCE</p>
-      <h2>Revenue overview</h2>
+      <p class="eyebrow">STUDIO REVENUE PERFORMANCE</p>
+      <h2>Revenue trend</h2>
     </div>
-    <button class="range-button" type="button" aria-label="Revenue chart period: last 6 months">
-      Last 6 months
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+    <button
+      class="range-button"
+      type="button"
+      [attr.aria-label]="'Switch revenue period, currently showing ' + (period() === '6m' ? 'last 6 months' : 'last 4 weeks')"
+      (click)="togglePeriod()"
+    >
+      <span>{{ period() === '6m' ? 'Last 6 months' : 'Last 4 weeks' }}</span>
+      <app-lucide-icon name="chevron-down" [size]="16" />
     </button>
   </div>
-  <div class="revenue-total">
-    <strong>₹2,84,650</strong>
-    <span><i aria-hidden="true">↗</i> 8.2% <small>vs last period</small></span>
+
+  <div class="revenue-summary">
+    <div class="revenue-total">
+      <strong>{{ formatInr(totalCollected()) }}</strong>
+      <span class="collected-note">collected across {{ rawBuckets().length }} periods</span>
+    </div>
+    @if (totalPending() > 0) {
+      <span class="pending-pill">{{ formatInr(totalPending()) }} pending balance</span>
+    }
   </div>
-  <div class="chart-wrap">
-    <svg class="revenue-chart" viewBox="0 0 720 230" role="img" aria-label="Monthly revenue chart showing a steady increase from January to June">
-      <defs>
-        <linearGradient id="revenueFill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stop-color="#f3b4b4" stop-opacity=".32" />
-          <stop offset="100%" stop-color="#f3b4b4" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <g class="grid-lines">
-        <path d="M48 22H704M48 67H704M48 112H704M48 157H704M48 202H704" />
-      </g>
-      <g class="axis-labels">
-        <text x="0" y="26">₹60k</text><text x="0" y="71">₹45k</text><text x="0" y="116">₹30k</text><text x="0" y="161">₹15k</text><text x="0" y="206">₹0</text>
-      </g>
-      <path class="area" d="M58 157 C98 150 133 135 176 142 S252 116 294 124 S370 86 412 103 S488 72 530 82 S606 47 648 39 L648 202 L58 202 Z" />
-      <path class="line" d="M58 157 C98 150 133 135 176 142 S252 116 294 124 S370 86 412 103 S488 72 530 82 S606 47 648 39" />
-      <g class="chart-points">
-        <circle cx="58" cy="157" r="4" /><circle cx="176" cy="142" r="4" />
-        <circle cx="294" cy="124" r="4" /><circle cx="412" cy="103" r="4" />
-        <circle cx="530" cy="82" r="4" /><circle class="current-point" cx="648" cy="39" r="5" />
-      </g>
-      <g class="month-labels">
-        @for (month of months; track month; let i = $index) {
-          <text [attr.x]="58 + i * 118" y="224">{{ month }}</text>
-        }
-      </g>
-    </svg>
-  </div>
-  <div class="chart-legend"><span></span>Monthly revenue</div>
+
+  @if (hasData()) {
+    <div class="chart-wrap">
+      <svg
+        class="revenue-chart"
+        viewBox="0 0 720 232"
+        role="img"
+        aria-label="Nail Bloom collected revenue trend chart"
+      >
+        <defs>
+          <linearGradient id="nbRevenueFill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#D99AAE" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#F4DDE3" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <g class="grid-lines">
+          @for (tick of yTicks(); track tick.y) {
+            <line x1="56" [attr.y1]="tick.y" x2="692" [attr.y2]="tick.y" />
+          }
+        </g>
+        <g class="axis-labels">
+          @for (tick of yTicks(); track tick.y) {
+            <text x="48" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.label }}</text>
+          }
+        </g>
+        <path class="area" [attr.d]="areaPath()" />
+        <path class="line" [attr.d]="linePath()" />
+        <g class="chart-points">
+          @for (pt of points(); track pt.label; let i = $index) {
+            <circle
+              [attr.cx]="pt.x"
+              [attr.cy]="pt.y"
+              [attr.r]="activeIndex() === i || (activeIndex() === null && i === points().length - 1) ? 6 : 4.5"
+              [class.current-point]="activeIndex() === i || (activeIndex() === null && i === points().length - 1)"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="pt.label + ': ' + formatInr(pt.amount)"
+              (mouseenter)="activeIndex.set(i)"
+              (focus)="activeIndex.set(i)"
+              (mouseleave)="activeIndex.set(null)"
+            />
+          }
+        </g>
+        <g class="month-labels">
+          @for (pt of points(); track pt.label) {
+            <text [attr.x]="pt.x" y="222">{{ pt.label }}</text>
+          }
+        </g>
+      </svg>
+    </div>
+
+    <div class="chart-footer">
+      <div class="chart-legend"><span aria-hidden="true"></span>Collected revenue (INR)</div>
+      @if (focusedPoint(); as fp) {
+        <div class="focused-readout" aria-live="polite">
+          <span>{{ fp.label }}:</span>
+          <strong>{{ formatInr(fp.amount) }}</strong>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="chart-empty">
+      <app-lucide-icon name="chart-no-axes-combined" [size]="24" />
+      <p>No recorded payments yet for this period.</p>
+    </div>
+  }
 </article>

@@ -1,0 +1,378 @@
+<div class="page-content">
+  <section class="welcome-row">
+    <div>
+      <p class="eyebrow">CLIENT DIRECTORY &amp; LOYALTY</p>
+      <h1>Customers <span class="gold-accent" aria-hidden="true">✦</span></h1>
+      <p class="welcome-copy">View client visit histories, preferred nail styles, studio notes, and lifetime spend.</p>
+    </div>
+    <button class="nb-btn nb-btn-primary" type="button" (click)="openCreate()">
+      <app-lucide-icon name="plus" [size]="18" />
+      <span>Add client</span>
+    </button>
+  </section>
+
+  <section class="customer-stats" aria-label="Customer metrics">
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon blush" aria-hidden="true"><app-lucide-icon name="users" [size]="20" /></span>
+      <div>
+        <small>Total clients</small>
+        <strong>{{ api.customers().length }}</strong>
+      </div>
+    </article>
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon sage" aria-hidden="true"><app-lucide-icon name="sparkles" [size]="20" /></span>
+      <div>
+        <small>Returning clients</small>
+        <strong>{{ returningCount() }}</strong>
+      </div>
+    </article>
+    <article class="nb-card mini-kpi">
+      <span class="kpi-icon gold" aria-hidden="true"><app-lucide-icon name="wallet" [size]="20" /></span>
+      <div>
+        <small>Lifetime client spend</small>
+        <strong>₹{{ totalClientSpend().toLocaleString('en-IN') }}</strong>
+      </div>
+    </article>
+  </section>
+
+  <section class="nb-card">
+    <div class="management-toolbar">
+      <label class="nb-search-box">
+        <app-lucide-icon name="search" [size]="18" />
+        <input
+          type="search"
+          placeholder="Search client name, phone, email, or style..."
+          aria-label="Search clients"
+          [value]="searchTerm()"
+          (input)="setSearch($event)"
+        />
+      </label>
+
+      <div class="toolbar-filters">
+        <label class="filter-select-wrap">
+          <span class="visually-hidden">Filter clients by segment</span>
+          <select class="nb-select" [value]="segmentFilter()" (change)="setSegment($event)">
+            <option value="all">All clients</option>
+            <option value="returning">Returning (2+ visits)</option>
+            <option value="new">New / 0–1 visits</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="nb-table-wrap desktop-table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Client</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Preferred Services</th>
+            <th scope="col">Visits</th>
+            <th scope="col">Last Visit</th>
+            <th scope="col" class="amount-heading">Total Spent</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (customer of filteredCustomers(); track customer.id) {
+            <tr>
+              <td>
+                <div class="client-cell">
+                  <span class="client-avatar" aria-hidden="true">{{ initials(customer.fullName) }}</span>
+                  <span>
+                    <strong>{{ customer.fullName }}</strong>
+                    <small>{{ customer.email }}</small>
+                  </span>
+                </div>
+              </td>
+              <td>{{ customer.phone }}</td>
+              <td>
+                <div class="pref-list">
+                  @for (pref of customer.preferredServices.slice(0, 2); track pref) {
+                    <span class="pref-tag">{{ pref }}</span>
+                  } @empty {
+                    <span class="muted-text">No preferences saved</span>
+                  }
+                </div>
+              </td>
+              <td>{{ customer.appointmentCount }}</td>
+              <td>{{ formatDate(customer.lastVisit) }}</td>
+              <td class="amount-cell">₹{{ customer.totalSpent.toLocaleString('en-IN') }}</td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    class="nb-icon-btn"
+                    type="button"
+                    title="View client profile"
+                    [attr.aria-label]="'View profile for ' + customer.fullName"
+                    (click)="profileCustomer.set(customer)"
+                  >
+                    <app-lucide-icon name="eye" [size]="18" />
+                  </button>
+                  <button
+                    class="nb-icon-btn"
+                    type="button"
+                    title="Edit client"
+                    [attr.aria-label]="'Edit ' + customer.fullName"
+                    (click)="openEdit(customer)"
+                  >
+                    <app-lucide-icon name="pencil" [size]="18" />
+                  </button>
+                  <button
+                    class="nb-icon-btn danger"
+                    type="button"
+                    title="Delete client"
+                    [attr.aria-label]="'Delete ' + customer.fullName"
+                    (click)="deleteTarget.set(customer)"
+                  >
+                    <app-lucide-icon name="trash-2" [size]="18" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-state">No clients match your search or segment filter.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="nb-mobile-list">
+      @for (customer of filteredCustomers(); track customer.id) {
+        <article class="nb-mobile-card">
+          <div class="nb-mobile-card-head">
+            <div class="client-cell">
+              <span class="client-avatar" aria-hidden="true">{{ initials(customer.fullName) }}</span>
+              <span>
+                <strong>{{ customer.fullName }}</strong>
+                <small>{{ customer.phone }}</small>
+              </span>
+            </div>
+            <strong class="amount-cell">₹{{ customer.totalSpent.toLocaleString('en-IN') }}</strong>
+          </div>
+          <div class="nb-mobile-meta">
+            <div><small>Visits</small>{{ customer.appointmentCount }}</div>
+            <div><small>Last Visit</small>{{ formatDate(customer.lastVisit) }}</div>
+          </div>
+          <div class="mobile-actions">
+            <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="profileCustomer.set(customer)">Profile</button>
+            <button class="nb-btn nb-btn-secondary nb-btn-sm" type="button" (click)="openEdit(customer)">Edit</button>
+            <button class="nb-btn nb-btn-ghost nb-btn-sm" type="button" (click)="deleteTarget.set(customer)">Delete</button>
+          </div>
+        </article>
+      } @empty {
+        <div class="nb-empty-state">No clients match your search.</div>
+      }
+    </div>
+
+    <footer class="table-footer">
+      <span>Showing <strong>{{ filteredCustomers().length }}</strong> of {{ api.customers().length }} clients</span>
+    </footer>
+  </section>
+</div>
+
+@if (profileCustomer(); as customer) {
+  <div class="nb-modal-backdrop" (click)="profileCustomer.set(null)">
+    <section
+      class="nb-dialog profile-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="client-profile-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
+        <div class="profile-head-copy">
+          <span class="client-avatar large" aria-hidden="true">{{ initials(customer.fullName) }}</span>
+          <div>
+            <p class="eyebrow">CLIENT PROFILE</p>
+            <h2 id="client-profile-title">{{ customer.fullName }}</h2>
+            <p class="profile-sub">{{ customer.email }} · {{ customer.phone }}</p>
+          </div>
+        </div>
+        <button class="nb-icon-btn" type="button" aria-label="Close client profile" (click)="profileCustomer.set(null)">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="profile-metrics">
+        <div class="profile-metric">
+          <small>Total Visits</small>
+          <strong>{{ customer.appointmentCount }}</strong>
+        </div>
+        <div class="profile-metric">
+          <small>Total Spending</small>
+          <strong>₹{{ customer.totalSpent.toLocaleString('en-IN') }}</strong>
+        </div>
+        <div class="profile-metric">
+          <small>Last Visit</small>
+          <strong>{{ formatDate(customer.lastVisit) }}</strong>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h3>Preferred Services</h3>
+        <div class="pref-list">
+          @for (pref of customer.preferredServices; track pref) {
+            <span class="pref-tag">{{ pref }}</span>
+          } @empty {
+            <span class="muted-text">No preferred services recorded yet.</span>
+          }
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h3>Studio Notes</h3>
+        <p class="notes-copy">{{ customer.notes || 'No personal notes or nail sensitivities recorded.' }}</p>
+      </div>
+
+      <div class="profile-section">
+        <h3>Appointment History ({{ profileAppointments().length }})</h3>
+        <div class="history-list">
+          @for (appt of profileAppointments(); track appt.id) {
+            <div class="history-row">
+              <div>
+                <strong>{{ appt.serviceName }}</strong>
+                <small>{{ formatDateTime(appt.startAt) }} · {{ appt.staffName }}</small>
+              </div>
+              <div class="history-right">
+                <app-status-badge [status]="appt.status" />
+                <span>₹{{ appt.totalAmount.toLocaleString('en-IN') }}</span>
+              </div>
+            </div>
+          } @empty {
+            <p class="muted-text">No appointments booked for this client yet.</p>
+          }
+        </div>
+      </div>
+
+      <footer class="nb-dialog-actions">
+        <button class="nb-btn nb-btn-secondary" type="button" (click)="openEdit(customer)">
+          <app-lucide-icon name="pencil" [size]="16" />
+          <span>Edit details</span>
+        </button>
+        <button class="nb-btn nb-btn-primary" type="button" (click)="bookVisit(customer)">
+          <app-lucide-icon name="calendar-plus" [size]="16" />
+          <span>Book appointment</span>
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (formOpen()) {
+  <div class="nb-modal-backdrop" (click)="closeForm()">
+    <section
+      class="nb-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="customer-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
+        <div>
+          <p class="eyebrow">CLIENT DIRECTORY</p>
+          <h2 id="customer-form-title">{{ editingCustomer() ? 'Edit client profile' : 'Add new client' }}</h2>
+        </div>
+        <button class="nb-icon-btn" type="button" aria-label="Close client form" (click)="closeForm()">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form [formGroup]="customerForm" (ngSubmit)="saveCustomer()" novalidate>
+        <div class="nb-form-grid">
+          <label class="nb-field">
+            <span class="nb-field-label">Full name <b>*</b></span>
+            <input
+              class="nb-input"
+              type="text"
+              formControlName="fullName"
+              [attr.aria-invalid]="customerForm.controls.fullName.touched && customerForm.controls.fullName.invalid"
+              required
+            />
+            @if (customerForm.controls.fullName.touched && customerForm.controls.fullName.invalid) {
+              <small class="nb-field-error">Enter the client’s full name.</small>
+            }
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Phone number <b>*</b></span>
+            <input
+              class="nb-input"
+              type="tel"
+              formControlName="phone"
+              placeholder="+91 98765 43210"
+              [attr.aria-invalid]="customerForm.controls.phone.touched && customerForm.controls.phone.invalid"
+              required
+            />
+            @if (customerForm.controls.phone.touched && customerForm.controls.phone.invalid) {
+              <small class="nb-field-error">Enter a valid contact phone number.</small>
+            }
+          </label>
+        </div>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Email address <b>*</b></span>
+          <input
+            class="nb-input"
+            type="email"
+            formControlName="email"
+            [attr.aria-invalid]="customerForm.controls.email.touched && customerForm.controls.email.invalid"
+            required
+          />
+          @if (customerForm.controls.email.touched && customerForm.controls.email.invalid) {
+            <small class="nb-field-error">Enter a valid email address.</small>
+          }
+        </label>
+
+        <div class="nb-field field-spacer">
+          <span class="nb-field-label">Preferred services</span>
+          <div class="pref-checkboxes" role="group" aria-label="Preferred services">
+            @for (service of api.services(); track service.id) {
+              <button
+                type="button"
+                class="pref-toggle"
+                [class.selected]="selectedPreferred().includes(service.name)"
+                [attr.aria-pressed]="selectedPreferred().includes(service.name)"
+                (click)="togglePreferredService(service.name)"
+              >
+                {{ service.name }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Studio notes</span>
+          <textarea
+            class="nb-textarea"
+            formControlName="notes"
+            placeholder="Preferred nail shapes, cuticle care notes, or shade favorites"
+          ></textarea>
+        </label>
+
+        @if (formError()) {
+          <p class="nb-form-alert" role="alert">{{ formError() }}</p>
+        }
+
+        <footer class="nb-dialog-actions">
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeForm()">Cancel</button>
+          <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+            {{ api.saving() ? 'Saving...' : (editingCustomer() ? 'Save changes' : 'Create client') }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+<app-confirm-dialog
+  [open]="!!deleteTarget()"
+  title="Delete client profile?"
+  [message]="deleteTarget() ? 'Remove ' + deleteTarget()!.fullName + ' from the studio directory? Clients with existing appointments cannot be removed.' : ''"
+  confirmLabel="Delete client"
+  [busy]="api.saving()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="deleteTarget.set(null)"
+/>

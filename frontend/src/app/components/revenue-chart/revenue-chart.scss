@@ -1,31 +1,177 @@
-:host { display: block; min-width: 0; }
-.card { height: 100%; padding: 22px 23px 17px; border: 1px solid #f1e7e2; border-radius: 12px; background: #fff; box-shadow: 0 4px 15px rgba(90, 52, 38, .025); }
-.card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.eyebrow { margin: 0 0 6px; color: #b08872; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; }
-h2 { margin: 0; color: #412b25; font-family: Georgia, 'Times New Roman', serif; font-size: 19px; font-weight: 500; letter-spacing: -.2px; }
-.range-button { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 10px; border: 1px solid #eee4df; border-radius: 7px; color: #755e53; background: #fff; cursor: pointer; font: inherit; font-size: 9px; }
-.range-button svg { width: 13px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.4; }
-.revenue-total { display: flex; align-items: baseline; gap: 12px; margin-top: 20px; }
-.revenue-total > strong { color: #412b25; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 500; letter-spacing: -.4px; }
-.revenue-total > span { color: #568366; font-size: 10px; font-weight: 600; }
-.revenue-total i { font-style: normal; }
-.revenue-total small { margin-left: 3px; color: #a08e87; font-size: 9px; font-weight: 400; }
-.chart-wrap { width: 100%; margin-top: 9px; overflow: hidden; }
-.revenue-chart { display: block; width: 100%; height: auto; overflow: visible; }
-.grid-lines path { fill: none; stroke: #f1eae6; stroke-dasharray: 3 5; stroke-width: 1; }
-.axis-labels text, .month-labels text { fill: #a99288; font-family: Arial, sans-serif; font-size: 10px; }
-.month-labels text { text-anchor: middle; }
-.area { fill: url(#revenueFill); }
-.line { fill: none; stroke: #c97f81; stroke-linecap: round; stroke-width: 2.5; }
-.chart-points circle { fill: #fff; stroke: #c97f81; stroke-width: 2; }
-.chart-points .current-point { fill: #f3b4b4; stroke: #fff; stroke-width: 3; }
-.chart-legend { display: flex; align-items: center; gap: 7px; margin-top: -1px; color: #8b7770; font-size: 9px; }
-.chart-legend span { width: 7px; height: 7px; border-radius: 50%; background: #c97f81; }
+:host {
+  display: block;
+  min-width: 0;
+}
 
-@media (max-width: 520px) {
-  .card { padding: 17px 15px 14px; }
-  h2 { font-size: 17px; }
-  .revenue-total { margin-top: 16px; }
-  .revenue-total > strong { font-size: 21px; }
-  .range-button { gap: 5px; padding: 0 7px; font-size: 8px; }
+.card {
+  height: 100%;
+  padding: 24px;
+  border: 1px solid #EADCE0;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 4px 18px rgba(84, 52, 72, 0.045);
+}
+
+.card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.range-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid #EADCE0;
+  border-radius: 10px;
+  color: #543448;
+  background: #FFF9F5;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.range-button:hover {
+  border-color: #D99AAE;
+  background: #F4DDE3;
+}
+
+.revenue-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.revenue-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.revenue-total strong {
+  color: #543448;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.collected-note {
+  color: #77717A;
+  font-size: 13px;
+}
+
+.pending-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #7D531E;
+  background: #FBF1DF;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chart-wrap {
+  width: 100%;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.revenue-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid-lines line {
+  stroke: #F3E9EC;
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+}
+
+.axis-labels text,
+.month-labels text {
+  fill: #77717A;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+}
+
+.month-labels text {
+  text-anchor: middle;
+}
+
+.area {
+  fill: url(#nbRevenueFill);
+}
+
+.line {
+  fill: none;
+  stroke: #543448;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.chart-points circle {
+  fill: #FFFFFF;
+  stroke: #543448;
+  stroke-width: 2.25;
+  cursor: pointer;
+}
+
+.chart-points .current-point {
+  fill: #D99AAE;
+  stroke: #543448;
+  stroke-width: 2.5;
+}
+
+.chart-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #77717A;
+  font-size: 12px;
+}
+
+.chart-legend span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #543448;
+}
+
+.focused-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #F4DDE3;
+  color: #543448;
+  font-size: 13px;
+}
+
+.chart-empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  min-height: 200px;
+  color: #77717A;
+  text-align: center;
 }

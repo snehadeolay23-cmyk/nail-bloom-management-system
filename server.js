@@ -11,8 +11,17 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const DIST_DIR = path.join(__dirname, 'frontend', 'dist', 'frontend', 'browser');
 
-const VALID_STATUSES = new Set(['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']);
-const NON_BLOCKING_STATUSES = new Set(['CANCELLED', 'COMPLETED']);
+const VALID_STATUSES = new Set([
+  'PENDING',
+  'CONFIRMED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+]);
+const NON_BLOCKING_STATUSES = new Set(['CANCELLED', 'COMPLETED', 'NO_SHOW']);
+const VALID_PAYMENT_STATUSES = new Set(['PAID', 'PARTIAL', 'UNPAID']);
+const VALID_PAYMENT_METHODS = new Set(['UPI', 'CARD', 'CASH', 'BANK_TRANSFER']);
 const VALID_DAYS = new Set([
   'MONDAY',
   'TUESDAY',
@@ -24,12 +33,19 @@ const VALID_DAYS = new Set([
 ]);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// MOCKED — in-memory store replacing PostgreSQL from nail-bloom-api
+// In-memory store preserving full REST API contracts in AI Studio runtime
 const customers = new Map();
 const services = new Map();
 const staffMembers = new Map();
 const availabilities = new Map();
 const appointments = new Map();
+const payments = new Map();
+
+function isoAtOffset(dayOffset, hour, minute) {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, hour, minute, 0, 0);
+  return date.toISOString();
+}
 
 function seedData() {
   const c1 = '258e54cf-8ae3-42ee-9d6a-7ac192db7ad0';
@@ -37,27 +53,121 @@ function seedData() {
   const c3 = '8e2d4f3c-1a52-4b67-9c21-2b3c4d5e6f03';
   const c4 = '9f3e5a4d-2b63-4c78-ad32-3c4d5e6f7a04';
   const c5 = 'af4f6b5e-3c74-4d89-be43-4d5e6f7a8b05';
+  const c6 = 'bf507c6f-4d85-4e9a-cf54-5e6f7a8b9c06';
 
   [
-    { id: c1, fullName: 'Priya Sharma', email: 'priya.s@email.com', phone: '+91 98765 43210' },
-    { id: c2, fullName: 'Aanya Mehta', email: 'aanya.m@email.com', phone: '+91 98765 10234' },
-    { id: c3, fullName: 'Ishita Kapoor', email: 'ishita.k@email.com', phone: '+91 98123 45678' },
-    { id: c4, fullName: 'Mira Patel', email: 'mira.p@email.com', phone: '+91 99001 22334' },
-    { id: c5, fullName: 'Tara Khanna', email: 'tara.k@email.com', phone: '+91 99887 66554' },
+    {
+      id: c1,
+      fullName: 'Priya Sharma',
+      email: 'priya.s@email.com',
+      phone: '+91 98765 43210',
+      preferredServices: ['Gel Polish with Nail Art', 'Plain Gel Polish'],
+      notes: 'Prefers soft almond shape and sheer rosewater botanical designs.',
+    },
+    {
+      id: c2,
+      fullName: 'Aanya Mehta',
+      email: 'aanya.m@email.com',
+      phone: '+91 98765 10234',
+      preferredServices: ['Soft Gel Nail Extensions'],
+      notes: 'Sensitivity to strong acetone; use gentle soak-off wraps.',
+    },
+    {
+      id: c3,
+      fullName: 'Ishita Kapoor',
+      email: 'ishita.k@email.com',
+      phone: '+91 98123 45678',
+      preferredServices: ['Plain Gel Polish'],
+      notes: 'Regular 3-week maintenance client; prefers neutral espresso or mauve.',
+    },
+    {
+      id: c4,
+      fullName: 'Mira Patel',
+      email: 'mira.p@email.com',
+      phone: '+91 99001 22334',
+      preferredServices: ['Poly Gel Nails'],
+      notes: 'Short squoval with rosewood micro-French tip.',
+    },
+    {
+      id: c5,
+      fullName: 'Tara Khanna',
+      email: 'tara.k@email.com',
+      phone: '+91 99887 66554',
+      preferredServices: ['Temporary Nail Extensions', 'Gel Polish with Nail Art'],
+      notes: 'Books custom press-on sets before editorial shoots.',
+    },
+    {
+      id: c6,
+      fullName: 'Kavya Iyer',
+      email: 'kavya.i@email.com',
+      phone: '+91 98450 77889',
+      preferredServices: ['Soft Gel Nail Extensions'],
+      notes: 'Bridal trousseau trial scheduled for this month.',
+    },
   ].forEach((c) => customers.set(c.id, c));
 
   const s1 = '9e4014b7-0495-45d3-bc03-3ca8d45f77b3';
   const s2 = '1a5125c8-15a6-46e4-cd14-4db9e56a88c4';
   const s3 = '2b6236d9-26b7-47f5-de25-5ecaf67b99d5';
   const s4 = '3c7347ea-37c8-4806-ef36-6fdb078caa06';
-  const s5 = '4d8458fb-48d9-4917-f047-7gec189dbb07'.replace('g', 'a');
+  const s5 = '4d8458fb-48d9-4917-f047-7aec189dbb07';
 
   [
-    { id: s1, name: 'Plain Gel Polish', description: 'Long-wear glossy gel polish', durationMinutes: 45, price: 850, active: true },
-    { id: s2, name: 'Gel Polish with Nail Art', description: 'Gel polish with custom nail art', durationMinutes: 75, price: 1200, active: true },
-    { id: s3, name: 'Soft Gel Nail Extensions', description: 'Lightweight soft gel tip extensions', durationMinutes: 90, price: 2500, active: true },
-    { id: s4, name: 'Poly Gel Nails', description: 'Sculpted poly gel nail overlay', durationMinutes: 90, price: 2200, active: true },
-    { id: s5, name: 'Temporary Nail Extensions', description: 'Custom press-on nail extensions', durationMinutes: 60, price: 1800, active: true },
+    {
+      id: s1,
+      name: 'Plain Gel Polish',
+      category: 'Gel Care',
+      description: 'Russian-inspired cuticle refinement, strengthening base coat, and high-gloss single-tone gel.',
+      durationMinutes: 45,
+      price: 850,
+      active: true,
+      availability: 'Mon–Sat · 09:00–19:00',
+      imageUrl: 'images/look_chrome_glazed_set_1796897063812.jpg',
+    },
+    {
+      id: s2,
+      name: 'Gel Polish with Nail Art',
+      category: 'Artistry',
+      description: 'Bespoke hand-painted botanical motifs, chrome accents, micro-French tips, or 24k gold leaf.',
+      durationMinutes: 75,
+      price: 1200,
+      active: true,
+      availability: 'Mon–Sat · 09:00–19:00',
+      imageUrl: 'images/look_botanical_gel_art_1796897063102.jpg',
+    },
+    {
+      id: s3,
+      name: 'Soft Gel Nail Extensions',
+      category: 'Extensions',
+      description: 'Featherlight soak-off full-cover extensions sculpted to almond, oval, or squoval silhouettes.',
+      durationMinutes: 90,
+      price: 2500,
+      active: true,
+      availability: 'Mon–Sat · 09:00–19:00',
+      imageUrl: 'images/look_soft_gel_extensions_1796897063111.jpg',
+    },
+    {
+      id: s4,
+      name: 'Poly Gel Nails',
+      category: 'Sculpting',
+      description: 'Durable hybrid overlay form-sculpted for crisp apex strength and natural wear.',
+      durationMinutes: 90,
+      price: 2200,
+      active: true,
+      availability: 'Mon–Sat · 09:00–19:00',
+      imageUrl: 'images/look_poly_gel_french_1796897065793.jpg',
+    },
+    {
+      id: s5,
+      name: 'Temporary Nail Extensions',
+      category: 'Couture Sets',
+      description: 'Precision-measured reusable press-on couture sets tailored for events and travel.',
+      durationMinutes: 60,
+      price: 1800,
+      active: true,
+      availability: 'Tue–Sat · 10:00–18:00',
+      imageUrl: 'images/look_bridal_pearl_set_1796897063574.jpg',
+    },
   ].forEach((s) => services.set(s.id, s));
 
   const st1 = 'a5b11171-c5c2-48f4-96df-4de6e96c7c25';
@@ -83,21 +193,184 @@ function seedData() {
     }
   }
 
-  const now = new Date();
-  const baseDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 14, 30, 0);
-  const startAt1 = baseDate.toISOString();
-  const endAt1 = new Date(baseDate.getTime() + 75 * 60_000).toISOString();
-  const ap1 = crypto.randomUUID();
-  appointments.set(ap1, {
-    id: ap1,
-    customerId: c1,
-    serviceId: s2,
-    staffId: st1,
-    startAt: startAt1,
-    endAt: endAt1,
-    status: 'CONFIRMED',
-    notes: 'Soft pink floral design',
-  });
+  const seededAppointments = [
+    {
+      id: 'd1010001-1111-4000-8000-000000000001',
+      customerId: c1,
+      serviceId: s2,
+      staffId: st1,
+      startAt: isoAtOffset(0, 14, 30),
+      status: 'IN_PROGRESS',
+      notes: 'Rosewater botanical & 24k gold foil accent',
+      paymentStatus: 'PARTIAL',
+      paidAmount: 600,
+      paymentMethod: 'UPI',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000002',
+      customerId: c2,
+      serviceId: s3,
+      staffId: st2,
+      startAt: isoAtOffset(0, 16, 0),
+      status: 'CONFIRMED',
+      notes: 'Milky pearl glazed finish, tapered almond',
+      paymentStatus: 'UNPAID',
+      paidAmount: 0,
+      paymentMethod: 'CARD',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000003',
+      customerId: c4,
+      serviceId: s4,
+      staffId: st3,
+      startAt: isoAtOffset(0, 17, 30),
+      status: 'PENDING',
+      notes: 'Rosewood micro-French tips',
+      paymentStatus: 'UNPAID',
+      paidAmount: 0,
+      paymentMethod: 'UPI',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000004',
+      customerId: c3,
+      serviceId: s1,
+      staffId: st1,
+      startAt: isoAtOffset(0, 10, 30),
+      status: 'COMPLETED',
+      notes: 'Espresso & mauve glazed chrome overlay',
+      paymentStatus: 'PAID',
+      paidAmount: 850,
+      paymentMethod: 'UPI',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000005',
+      customerId: c6,
+      serviceId: s3,
+      staffId: st1,
+      startAt: isoAtOffset(1, 11, 30),
+      status: 'CONFIRMED',
+      notes: 'Champagne organza bridal trial with micro pearls',
+      paymentStatus: 'PARTIAL',
+      paidAmount: 1000,
+      paymentMethod: 'BANK_TRANSFER',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000006',
+      customerId: c5,
+      serviceId: s5,
+      staffId: st3,
+      startAt: isoAtOffset(2, 15, 0),
+      status: 'CONFIRMED',
+      notes: 'Custom sizing for travel press-on kit',
+      paymentStatus: 'PAID',
+      paidAmount: 1800,
+      paymentMethod: 'CARD',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000007',
+      customerId: c1,
+      serviceId: s2,
+      staffId: st1,
+      startAt: isoAtOffset(-3, 13, 0),
+      status: 'COMPLETED',
+      notes: 'Prior visit manicure & cuticle conditioning',
+      paymentStatus: 'PAID',
+      paidAmount: 1200,
+      paymentMethod: 'UPI',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000008',
+      customerId: c2,
+      serviceId: s4,
+      staffId: st2,
+      startAt: isoAtOffset(-6, 11, 0),
+      status: 'COMPLETED',
+      notes: 'Full poly gel sculpted set',
+      paymentStatus: 'PAID',
+      paidAmount: 2200,
+      paymentMethod: 'CARD',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000009',
+      customerId: c4,
+      serviceId: s1,
+      staffId: st2,
+      startAt: isoAtOffset(-9, 16, 30),
+      status: 'CANCELLED',
+      notes: 'Client rescheduled due to travel',
+      paymentStatus: 'UNPAID',
+      paidAmount: 0,
+      paymentMethod: 'CASH',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000010',
+      customerId: c5,
+      serviceId: s3,
+      staffId: st1,
+      startAt: isoAtOffset(-32, 14, 0),
+      status: 'COMPLETED',
+      notes: 'Previous month soft gel extensions',
+      paymentStatus: 'PAID',
+      paidAmount: 2500,
+      paymentMethod: 'UPI',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000011',
+      customerId: c3,
+      serviceId: s2,
+      staffId: st3,
+      startAt: isoAtOffset(-64, 15, 30),
+      status: 'COMPLETED',
+      notes: 'Floral nail art seasonal visit',
+      paymentStatus: 'PAID',
+      paidAmount: 1200,
+      paymentMethod: 'CASH',
+    },
+    {
+      id: 'd1010001-1111-4000-8000-000000000012',
+      customerId: c6,
+      serviceId: s1,
+      staffId: st2,
+      startAt: isoAtOffset(-12, 12, 0),
+      status: 'NO_SHOW',
+      notes: 'Missed afternoon slot without prior notice',
+      paymentStatus: 'UNPAID',
+      paidAmount: 0,
+      paymentMethod: 'UPI',
+    },
+  ];
+
+  for (const item of seededAppointments) {
+    const svc = services.get(item.serviceId);
+    const startMs = Date.parse(item.startAt);
+    const endMs = startMs + (svc?.durationMinutes ?? 60) * 60_000;
+    const appt = {
+      id: item.id,
+      customerId: item.customerId,
+      serviceId: item.serviceId,
+      staffId: item.staffId,
+      startAt: new Date(startMs).toISOString(),
+      endAt: new Date(endMs).toISOString(),
+      status: item.status,
+      notes: item.notes,
+    };
+    appointments.set(appt.id, appt);
+
+    const totalAmount = svc?.price ?? 0;
+    const paidAmount = Math.min(totalAmount, Math.max(0, item.paidAmount ?? 0));
+    const paymentId = crypto.randomUUID();
+    payments.set(paymentId, {
+      id: paymentId,
+      appointmentId: appt.id,
+      customerId: appt.customerId,
+      totalAmount,
+      paidAmount,
+      paymentMethod: item.paymentMethod,
+      paymentStatus: item.paymentStatus,
+      transactionDate: appt.startAt,
+      notes: item.notes ?? '',
+    });
+  }
 }
 
 seedData();
@@ -149,23 +422,153 @@ function validateStaffPayload(body) {
   return validateCustomerPayload(body);
 }
 
+function findPaymentByAppointment(appointmentId) {
+  for (const payment of payments.values()) {
+    if (payment.appointmentId === appointmentId) return payment;
+  }
+  return null;
+}
+
+function toCustomerResponse(customer) {
+  let appointmentCount = 0;
+  let totalSpent = 0;
+  let lastVisit = null;
+
+  for (const appt of appointments.values()) {
+    if (appt.customerId !== customer.id) continue;
+    appointmentCount += 1;
+    if (!lastVisit || new Date(appt.startAt).getTime() > new Date(lastVisit).getTime()) {
+      lastVisit = appt.startAt;
+    }
+    const payment = findPaymentByAppointment(appt.id);
+    if (payment) {
+      totalSpent += Number(payment.paidAmount) || 0;
+    }
+  }
+
+  return {
+    id: customer.id,
+    fullName: customer.fullName,
+    email: customer.email,
+    phone: customer.phone,
+    preferredServices: Array.isArray(customer.preferredServices) ? customer.preferredServices : [],
+    notes: customer.notes ?? '',
+    appointmentCount,
+    totalSpent,
+    lastVisit,
+  };
+}
+
+function toPaymentResponse(payment) {
+  const customer = customers.get(payment.customerId);
+  const appt = appointments.get(payment.appointmentId);
+  const service = appt ? services.get(appt.serviceId) : null;
+  const totalAmount = Number(payment.totalAmount) || 0;
+  const paidAmount = Math.min(totalAmount, Math.max(0, Number(payment.paidAmount) || 0));
+  const pendingAmount = Math.max(0, totalAmount - paidAmount);
+  const computedStatus =
+    paidAmount <= 0 ? 'UNPAID' : paidAmount >= totalAmount ? 'PAID' : 'PARTIAL';
+
+  return {
+    id: payment.id,
+    appointmentId: payment.appointmentId,
+    customerId: payment.customerId,
+    customerName: customer?.fullName ?? 'Unknown Customer',
+    serviceName: service?.name ?? 'Studio Service',
+    totalAmount,
+    paidAmount,
+    pendingAmount,
+    paymentMethod: payment.paymentMethod ?? 'UPI',
+    paymentStatus: payment.paymentStatus || computedStatus,
+    transactionDate: payment.transactionDate,
+    notes: payment.notes ?? '',
+  };
+}
+
 function toAppointmentResponse(appt) {
   const customer = customers.get(appt.customerId);
   const service = services.get(appt.serviceId);
   const staff = staffMembers.get(appt.staffId);
+  const payment = findPaymentByAppointment(appt.id);
+  const totalAmount = payment ? payment.totalAmount : service?.price ?? 0;
+  const paidAmount = payment ? payment.paidAmount : 0;
+
   return {
     id: appt.id,
     customerId: appt.customerId,
     customerName: customer?.fullName ?? 'Unknown Customer',
+    customerEmail: customer?.email ?? '',
+    customerPhone: customer?.phone ?? '',
     serviceId: appt.serviceId,
     serviceName: service?.name ?? 'Unknown Service',
+    durationMinutes: service?.durationMinutes ?? 60,
+    price: service?.price ?? 0,
     staffId: appt.staffId,
     staffName: staff?.fullName ?? 'Unknown Staff',
     startAt: appt.startAt,
     endAt: appt.endAt,
     status: appt.status,
     notes: appt.notes ?? null,
+    paymentId: payment?.id ?? null,
+    paymentStatus: payment?.paymentStatus ?? 'UNPAID',
+    paidAmount,
+    totalAmount,
+    paymentMethod: payment?.paymentMethod ?? 'UPI',
   };
+}
+
+function syncAppointmentPayment(appt, body) {
+  const service = services.get(appt.serviceId);
+  const totalAmount = service?.price ?? 0;
+  const existing = findPaymentByAppointment(appt.id);
+  const method = VALID_PAYMENT_METHODS.has(body?.paymentMethod)
+    ? body.paymentMethod
+    : existing?.paymentMethod ?? 'UPI';
+
+  let paidAmount = existing?.paidAmount ?? 0;
+  let paymentStatus = existing?.paymentStatus ?? 'UNPAID';
+
+  if (VALID_PAYMENT_STATUSES.has(body?.paymentStatus)) {
+    paymentStatus = body.paymentStatus;
+    if (paymentStatus === 'PAID') {
+      paidAmount = totalAmount;
+    } else if (paymentStatus === 'UNPAID') {
+      paidAmount = 0;
+    } else if (typeof body?.paidAmount === 'number') {
+      paidAmount = Math.min(totalAmount, Math.max(0, body.paidAmount));
+    }
+  } else if (typeof body?.paidAmount === 'number') {
+    paidAmount = Math.min(totalAmount, Math.max(0, body.paidAmount));
+    paymentStatus = paidAmount <= 0 ? 'UNPAID' : paidAmount >= totalAmount ? 'PAID' : 'PARTIAL';
+  }
+
+  if (existing) {
+    const updated = {
+      ...existing,
+      customerId: appt.customerId,
+      totalAmount,
+      paidAmount,
+      paymentMethod: method,
+      paymentStatus,
+      transactionDate: new Date().toISOString(),
+    };
+    payments.set(existing.id, updated);
+    return updated;
+  }
+
+  const created = {
+    id: crypto.randomUUID(),
+    appointmentId: appt.id,
+    customerId: appt.customerId,
+    totalAmount,
+    paidAmount,
+    paymentMethod: method,
+    paymentStatus,
+    transactionDate: appt.startAt,
+    notes: appt.notes ?? '',
+  };
+  payments.set(created.id, created);
+  return created;
 }
 
 const app = express();
@@ -178,13 +581,13 @@ app.get(['/api/health', '/actuator/health'], (_req, res) => {
 
 // Customers
 app.get('/api/customers', (_req, res) => {
-  res.json(Array.from(customers.values()));
+  res.json(Array.from(customers.values()).map(toCustomerResponse));
 });
 
 app.get('/api/customers/:id', (req, res) => {
   const customer = customers.get(req.params.id);
   if (!customer) return apiError(res, 404, 'Not Found', `Customer not found: ${req.params.id}`);
-  return res.json(customer);
+  return res.json(toCustomerResponse(customer));
 });
 
 app.post('/api/customers', (req, res) => {
@@ -201,9 +604,11 @@ app.post('/api/customers', (req, res) => {
     fullName: req.body.fullName.trim(),
     email,
     phone: req.body.phone.trim(),
+    preferredServices: Array.isArray(req.body.preferredServices) ? req.body.preferredServices : [],
+    notes: typeof req.body.notes === 'string' ? req.body.notes.trim() : '',
   };
   customers.set(customer.id, customer);
-  return res.status(201).json(customer);
+  return res.status(201).json(toCustomerResponse(customer));
 });
 
 app.put('/api/customers/:id', (req, res) => {
@@ -222,9 +627,13 @@ app.put('/api/customers/:id', (req, res) => {
     fullName: req.body.fullName.trim(),
     email,
     phone: req.body.phone.trim(),
+    preferredServices: Array.isArray(req.body.preferredServices)
+      ? req.body.preferredServices
+      : existing.preferredServices ?? [],
+    notes: typeof req.body.notes === 'string' ? req.body.notes.trim() : existing.notes ?? '',
   };
   customers.set(updated.id, updated);
-  return res.json(updated);
+  return res.json(toCustomerResponse(updated));
 });
 
 app.delete('/api/customers/:id', (req, res) => {
@@ -233,7 +642,7 @@ app.delete('/api/customers/:id', (req, res) => {
   }
   for (const appt of appointments.values()) {
     if (appt.customerId === req.params.id) {
-      return apiError(res, 409, 'Conflict', 'Customer is referenced by an appointment');
+      return apiError(res, 409, 'Conflict', 'Customer is referenced by an appointment and cannot be deleted');
     }
   }
   customers.delete(req.params.id);
@@ -263,10 +672,17 @@ app.post('/api/services', (req, res) => {
   const service = {
     id: crypto.randomUUID(),
     name,
+    category: typeof req.body.category === 'string' && req.body.category.trim() ? req.body.category.trim() : 'Nail Care',
     description: req.body.description ?? '',
     durationMinutes: req.body.durationMinutes,
     price: req.body.price,
     active: req.body.active ?? true,
+    availability: typeof req.body.availability === 'string' && req.body.availability.trim()
+      ? req.body.availability.trim()
+      : 'Mon–Sat · 09:00–19:00',
+    imageUrl: typeof req.body.imageUrl === 'string' && req.body.imageUrl.trim()
+      ? req.body.imageUrl.trim()
+      : 'images/look_botanical_gel_art_1796897063102.jpg',
   };
   services.set(service.id, service);
   return res.status(201).json(service);
@@ -286,10 +702,19 @@ app.put('/api/services/:id', (req, res) => {
   const updated = {
     id: existing.id,
     name,
+    category: typeof req.body.category === 'string' && req.body.category.trim()
+      ? req.body.category.trim()
+      : existing.category ?? 'Nail Care',
     description: req.body.description ?? '',
     durationMinutes: req.body.durationMinutes,
     price: req.body.price,
     active: req.body.active ?? true,
+    availability: typeof req.body.availability === 'string' && req.body.availability.trim()
+      ? req.body.availability.trim()
+      : existing.availability ?? 'Mon–Sat · 09:00–19:00',
+    imageUrl: typeof req.body.imageUrl === 'string' && req.body.imageUrl.trim()
+      ? req.body.imageUrl.trim()
+      : existing.imageUrl ?? 'images/look_botanical_gel_art_1796897063102.jpg',
   };
   services.set(updated.id, updated);
   return res.json(updated);
@@ -298,6 +723,11 @@ app.put('/api/services/:id', (req, res) => {
 app.delete('/api/services/:id', (req, res) => {
   if (!services.has(req.params.id)) {
     return apiError(res, 404, 'Not Found', `Service not found: ${req.params.id}`);
+  }
+  for (const appt of appointments.values()) {
+    if (appt.serviceId === req.params.id) {
+      return apiError(res, 409, 'Conflict', 'Service is referenced by an appointment; mark inactive instead');
+    }
   }
   services.delete(req.params.id);
   return res.status(204).send();
@@ -479,7 +909,7 @@ app.post('/api/appointments', (req, res) => {
   if (Number.isNaN(startMs)) return apiError(res, 400, 'Bad Request', 'Invalid startAt timestamp');
   const endMs = startMs + service.durationMinutes * 60_000;
   if (!NON_BLOCKING_STATUSES.has(status) && hasOverlap(staffId, startMs, endMs)) {
-    return apiError(res, 409, 'Conflict', 'The staff member already has an overlapping appointment');
+    return apiError(res, 409, 'Conflict', 'This artist already has an overlapping appointment in that time slot.');
   }
 
   const appt = {
@@ -493,6 +923,7 @@ app.post('/api/appointments', (req, res) => {
     notes,
   };
   appointments.set(appt.id, appt);
+  syncAppointmentPayment(appt, req.body);
   return res.status(201).json(toAppointmentResponse(appt));
 });
 
@@ -517,7 +948,7 @@ app.put('/api/appointments/:id', (req, res) => {
   if (Number.isNaN(startMs)) return apiError(res, 400, 'Bad Request', 'Invalid startAt timestamp');
   const endMs = startMs + service.durationMinutes * 60_000;
   if (!NON_BLOCKING_STATUSES.has(status) && hasOverlap(staffId, startMs, endMs, existing.id)) {
-    return apiError(res, 409, 'Conflict', 'The staff member already has an overlapping appointment');
+    return apiError(res, 409, 'Conflict', 'This artist already has an overlapping appointment in that time slot.');
   }
 
   const updated = {
@@ -531,6 +962,7 @@ app.put('/api/appointments/:id', (req, res) => {
     notes,
   };
   appointments.set(updated.id, updated);
+  syncAppointmentPayment(updated, req.body);
   return res.json(toAppointmentResponse(updated));
 });
 
@@ -545,7 +977,7 @@ app.patch('/api/appointments/:id/status', (req, res) => {
     const startMs = new Date(existing.startAt).getTime();
     const endMs = new Date(existing.endAt).getTime();
     if (hasOverlap(existing.staffId, startMs, endMs, existing.id)) {
-      return apiError(res, 409, 'Conflict', 'The staff member already has an overlapping appointment');
+      return apiError(res, 409, 'Conflict', 'This artist already has an overlapping appointment in that time slot.');
     }
   }
   const updated = { ...existing, status };
@@ -557,8 +989,56 @@ app.delete('/api/appointments/:id', (req, res) => {
   if (!appointments.has(req.params.id)) {
     return apiError(res, 404, 'Not Found', `Appointment not found: ${req.params.id}`);
   }
+  const payment = findPaymentByAppointment(req.params.id);
+  if (payment) payments.delete(payment.id);
   appointments.delete(req.params.id);
   return res.status(204).send();
+});
+
+// Payments
+app.get('/api/payments', (_req, res) => {
+  const list = Array.from(payments.values())
+    .map(toPaymentResponse)
+    .sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime());
+  res.json(list);
+});
+
+app.patch('/api/payments/:id', (req, res) => {
+  const existing = payments.get(req.params.id);
+  if (!existing) return apiError(res, 404, 'Not Found', `Payment not found: ${req.params.id}`);
+  const totalAmount = Number(existing.totalAmount) || 0;
+  let paidAmount = typeof req.body?.paidAmount === 'number'
+    ? Math.min(totalAmount, Math.max(0, req.body.paidAmount))
+    : existing.paidAmount;
+
+  let paymentStatus = VALID_PAYMENT_STATUSES.has(req.body?.paymentStatus)
+    ? req.body.paymentStatus
+    : paidAmount <= 0
+      ? 'UNPAID'
+      : paidAmount >= totalAmount
+        ? 'PAID'
+        : 'PARTIAL';
+
+  if (req.body?.paymentStatus === 'PAID' && typeof req.body?.paidAmount !== 'number') {
+    paidAmount = totalAmount;
+  } else if (req.body?.paymentStatus === 'UNPAID' && typeof req.body?.paidAmount !== 'number') {
+    paidAmount = 0;
+  }
+
+  const paymentMethod = VALID_PAYMENT_METHODS.has(req.body?.paymentMethod)
+    ? req.body.paymentMethod
+    : existing.paymentMethod;
+
+  const updated = {
+    ...existing,
+    paidAmount,
+    paymentStatus,
+    paymentMethod,
+    transactionDate: req.body?.transactionDate ?? new Date().toISOString(),
+    notes: typeof req.body?.notes === 'string' ? req.body.notes : existing.notes,
+  };
+  payments.set(updated.id, updated);
+  return res.json(toPaymentResponse(updated));
 });
 
 // Serve built Angular frontend

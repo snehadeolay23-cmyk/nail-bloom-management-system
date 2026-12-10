@@ -1,0 +1,283 @@
+<div class="page-content">
+  <section class="welcome-row">
+    <div>
+      <p class="eyebrow">TREATMENT MENU &amp; ARTISTS</p>
+      <h1>Services &amp; Availability <span class="gold-accent" aria-hidden="true">✦</span></h1>
+      <p class="welcome-copy">Curate studio nail treatments, adjust pricing and duration, and review artist hours.</p>
+    </div>
+    <button class="nb-btn nb-btn-primary" type="button" (click)="openCreate()">
+      <app-lucide-icon name="plus" [size]="18" />
+      <span>Add service</span>
+    </button>
+  </section>
+
+  <section class="nb-card filter-card">
+    <div class="management-toolbar">
+      <label class="nb-search-box">
+        <app-lucide-icon name="search" [size]="18" />
+        <input
+          type="search"
+          placeholder="Search services, techniques, or hours..."
+          aria-label="Search nail services"
+          [value]="searchTerm()"
+          (input)="setSearch($event)"
+        />
+      </label>
+
+      <div class="toolbar-selects">
+        <label>
+          <span class="visually-hidden">Filter by category</span>
+          <select class="nb-select" [value]="categoryFilter()" (change)="setCategory($event)">
+            @for (cat of categories(); track cat) {
+              <option [value]="cat">{{ cat === 'All' ? 'All categories' : cat }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          <span class="visually-hidden">Filter by active status</span>
+          <select class="nb-select" [value]="statusFilter()" (change)="setStatus($event)">
+            <option value="all">All statuses</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="services-grid" aria-label="Studio nail services">
+    @for (service of filteredServices(); track service.id) {
+      <article class="service-card" [class.inactive]="!service.active">
+        <div class="service-card-media">
+          <img
+            [src]="service.imageUrl || 'images/look_botanical_gel_art_1796897063102.jpg'"
+            [alt]="service.name + ' studio preview'"
+          />
+          <span class="category-chip">{{ service.category || 'Nail Care' }}</span>
+        </div>
+
+        <div class="service-card-body">
+          <div class="service-card-top">
+            <div>
+              <h3>{{ service.name }}</h3>
+              <p class="service-avail">{{ service.availability }}</p>
+            </div>
+            <app-status-badge [status]="service.active ? 'ACTIVE' : 'INACTIVE'" />
+          </div>
+
+          <p class="service-desc">{{ service.description || 'Signature salon treatment tailored to nail health and longevity.' }}</p>
+
+          <div class="service-specs">
+            <span class="spec-item">
+              <app-lucide-icon name="clock" [size]="15" />
+              <span>{{ service.durationMinutes }} min</span>
+            </span>
+            <strong class="service-price">₹{{ service.price.toLocaleString('en-IN') }}</strong>
+          </div>
+
+          <div class="service-card-footer">
+            <button
+              class="nb-btn nb-btn-secondary nb-btn-sm"
+              type="button"
+              (click)="toggleActive(service)"
+            >
+              {{ service.active ? 'Deactivate' : 'Activate' }}
+            </button>
+            <div class="card-icon-actions">
+              @if (service.active) {
+                <button
+                  class="nb-btn nb-btn-soft nb-btn-sm"
+                  type="button"
+                  (click)="bookService.emit({ serviceId: service.id, serviceName: service.name })"
+                >
+                  <app-lucide-icon name="calendar-plus" [size]="15" />
+                  <span>Book</span>
+                </button>
+              }
+              <button
+                class="nb-icon-btn"
+                type="button"
+                title="Edit service"
+                [attr.aria-label]="'Edit ' + service.name"
+                (click)="openEdit(service)"
+              >
+                <app-lucide-icon name="pencil" [size]="17" />
+              </button>
+              <button
+                class="nb-icon-btn danger"
+                type="button"
+                title="Delete service"
+                [attr.aria-label]="'Delete ' + service.name"
+                (click)="deleteTarget.set(service)"
+              >
+                <app-lucide-icon name="trash-2" [size]="17" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="nb-card nb-empty-state empty-span">
+        No nail services match your filters. Try adjusting your search or add a new service.
+      </div>
+    }
+  </section>
+
+  <section class="nb-card staff-section" id="studio-staff-schedule" aria-labelledby="staff-schedule-heading">
+    <div class="staff-header">
+      <div>
+        <p class="eyebrow">RESIDENT ARTISTS</p>
+        <h2 id="staff-schedule-heading">Artist Availability &amp; Workload</h2>
+      </div>
+    </div>
+
+    <div class="staff-grid">
+      @for (member of staffSchedules(); track member.id) {
+        <article class="staff-card">
+          <div class="staff-top">
+            <span class="client-avatar" aria-hidden="true">{{ member.fullName.slice(0, 2).toUpperCase() }}</span>
+            <div>
+              <strong>{{ member.fullName }}</strong>
+              <small>{{ member.email }}</small>
+            </div>
+            <app-status-badge [status]="member.active ? 'ACTIVE' : 'INACTIVE'" />
+          </div>
+          <div class="staff-meta">
+            <span>{{ member.daysLabel }}</span>
+            <strong>{{ member.upcomingCount }} active bookings</strong>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+</div>
+
+@if (formOpen()) {
+  <div class="nb-modal-backdrop" (click)="closeForm()">
+    <section
+      class="nb-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="service-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="nb-dialog-header">
+        <div>
+          <p class="eyebrow">TREATMENT MENU</p>
+          <h2 id="service-form-title">{{ editingService() ? 'Edit nail service' : 'Add new service' }}</h2>
+        </div>
+        <button class="nb-icon-btn" type="button" aria-label="Close service form" (click)="closeForm()">
+          <app-lucide-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form [formGroup]="serviceForm" (ngSubmit)="saveService()" novalidate>
+        <div class="nb-form-grid">
+          <label class="nb-field">
+            <span class="nb-field-label">Service name <b>*</b></span>
+            <input
+              class="nb-input"
+              type="text"
+              formControlName="name"
+              [attr.aria-invalid]="serviceForm.controls.name.touched && serviceForm.controls.name.invalid"
+              required
+            />
+            @if (serviceForm.controls.name.touched && serviceForm.controls.name.invalid) {
+              <small class="nb-field-error">Enter a service name.</small>
+            }
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Category <b>*</b></span>
+            <select class="nb-select" formControlName="category">
+              <option value="Gel Care">Gel Care</option>
+              <option value="Artistry">Artistry</option>
+              <option value="Extensions">Extensions</option>
+              <option value="Sculpting">Sculpting</option>
+              <option value="Couture Sets">Couture Sets</option>
+              <option value="Nail Care">Nail Care</option>
+            </select>
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Duration (minutes) <b>*</b></span>
+            <input
+              class="nb-input"
+              type="number"
+              min="15"
+              step="15"
+              formControlName="durationMinutes"
+              [attr.aria-invalid]="serviceForm.controls.durationMinutes.touched && serviceForm.controls.durationMinutes.invalid"
+              required
+            />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Price (₹) <b>*</b></span>
+            <input
+              class="nb-input"
+              type="number"
+              min="0"
+              step="50"
+              formControlName="price"
+              [attr.aria-invalid]="serviceForm.controls.price.touched && serviceForm.controls.price.invalid"
+              required
+            />
+          </label>
+        </div>
+
+        <div class="nb-form-grid field-spacer">
+          <label class="nb-field">
+            <span class="nb-field-label">Availability window <b>*</b></span>
+            <input class="nb-input" type="text" formControlName="availability" />
+          </label>
+
+          <label class="nb-field">
+            <span class="nb-field-label">Service photo</span>
+            <select class="nb-select" formControlName="imageUrl">
+              @for (preset of imagePresets; track preset.url) {
+                <option [value]="preset.url">{{ preset.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="nb-field field-spacer">
+          <span class="nb-field-label">Description</span>
+          <textarea
+            class="nb-textarea"
+            formControlName="description"
+            placeholder="Describe nail prep, finish, and design highlights"
+          ></textarea>
+        </label>
+
+        <label class="active-checkbox">
+          <input type="checkbox" formControlName="active" />
+          <span>Active and available for studio bookings</span>
+        </label>
+
+        @if (formError()) {
+          <p class="nb-form-alert" role="alert">{{ formError() }}</p>
+        }
+
+        <footer class="nb-dialog-actions">
+          <button class="nb-btn nb-btn-secondary" type="button" (click)="closeForm()">Cancel</button>
+          <button class="nb-btn nb-btn-primary" type="submit" [disabled]="api.saving()">
+            {{ api.saving() ? 'Saving...' : (editingService() ? 'Save changes' : 'Create service') }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+<app-confirm-dialog
+  [open]="!!deleteTarget()"
+  title="Delete nail service?"
+  [message]="deleteTarget() ? 'Remove ' + deleteTarget()!.name + ' from your treatment menu? Services linked to existing appointments should be deactivated instead.' : ''"
+  confirmLabel="Delete service"
+  [busy]="api.saving()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="deleteTarget.set(null)"
+/>

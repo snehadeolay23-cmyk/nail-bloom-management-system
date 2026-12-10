@@ -1,4 +1,6 @@
 import { Component, computed, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
+import { type BookingPreset, NailBloomApiService, type NailServiceRecord } from '../../services/nail-bloom-api.service';
+import { LucideIcon } from '../ui/lucide-icon.component';
 
 export type PortfolioCategory = 'All Works' | 'Gel Art' | 'Soft Gel' | 'Poly Gel' | 'Bridal' | 'Chrome';
 
@@ -37,32 +39,19 @@ export interface StudioArtist {
   tone: string;
 }
 
-export interface ServiceMenuItem {
-  name: string;
-  duration: string;
-  price: number;
-  description: string;
-  linkedLookId: string;
-}
-
-export interface PortfolioBookingPreset {
-  service: string;
-  staff: string;
-  amount: number;
-  notes: string;
-}
-
 @Component({
   selector: 'app-studio-portfolio',
   standalone: true,
+  imports: [LucideIcon],
   templateUrl: './studio-portfolio.html',
   styleUrl: './studio-portfolio.scss'
 })
 export class StudioPortfolio {
   private readonly hostEl = inject(ElementRef<HTMLElement>);
+  protected readonly api = inject(NailBloomApiService);
 
   readonly focusTarget = input<'top' | 'artists' | 'services'>('top');
-  readonly bookLook = output<PortfolioBookingPreset>();
+  readonly bookLook = output<BookingPreset>();
   readonly openDashboard = output<void>();
 
   protected readonly categories: PortfolioCategory[] = [
@@ -83,15 +72,14 @@ export class StudioPortfolio {
   protected readonly failedImages = signal<Record<string, boolean>>({});
 
   private lastFocusedElement: HTMLElement | null = null;
-
   protected readonly heroImage = 'images/hero_nail_bloom_atelier_1796897062561.jpg';
 
-  protected readonly studioMetrics = [
+  protected readonly studioMetrics = computed(() => [
     { value: '1,400+', label: 'Signature sets sculpted' },
-    { value: '5', label: 'Specialized gel techniques' },
-    { value: '3', label: 'Resident nail artists' },
+    { value: String(this.api.activeServices().length || 5), label: 'Active nail treatments' },
+    { value: String(this.api.activeStaff().length || 3), label: 'Resident nail artists' },
     { value: '4.9 / 5', label: 'Client satisfaction across Bengaluru' }
-  ];
+  ]);
 
   protected readonly looks: PortfolioLook[] = [
     {
@@ -110,9 +98,9 @@ export class StudioPortfolio {
       techniqueNotes:
         'Built over a breathable Japanese builder base, layered with two sheer coats of rosewater tint, detailed with a 5mm liner brush, and sealed under high-clarity no-wipe top coat.',
       shades: [
-        { name: 'Rosewater Sheer', hex: '#e9c3c2' },
-        { name: 'Petal Cream', hex: '#f6e7e3' },
-        { name: 'Warm Gold Foil', hex: '#c89b54' }
+        { name: 'Rosewater Blush', hex: '#F4DDE3' },
+        { name: 'Dusty Rose', hex: '#D99AAE' },
+        { name: 'Champagne Gold Foil', hex: '#C5A46D' }
       ],
       featured: true
     },
@@ -132,9 +120,9 @@ export class StudioPortfolio {
       techniqueNotes:
         'Full-cover soft gel tips tailored to each nail bed, apex-balanced for flexibility, and burnished with ultra-fine pearl pigment before top-sealing.',
       shades: [
-        { name: 'Porcelain Milk', hex: '#f4eee8' },
-        { name: 'Sheer Shell', hex: '#eadbd4' },
-        { name: 'Pearl Glaze', hex: '#f9f6f2' }
+        { name: 'Warm Ivory', hex: '#FFF9F5' },
+        { name: 'Blush Silk', hex: '#F4DDE3' },
+        { name: 'Pearl Glaze', hex: '#F3ECE8' }
       ]
     },
     {
@@ -149,13 +137,13 @@ export class StudioPortfolio {
       shape: 'Soft Squoval',
       image: 'images/look_poly_gel_french_1796897065793.jpg',
       imageAlt: 'Sculpted poly gel nails with razor-thin warm rosewood French tips',
-      summary: 'Crisp architectural squoval extensions framed by razor-thin rosewood smile lines.',
+      summary: 'Crisp architectural squoval extensions framed by razor-thin deep plum and rosewood smile lines.',
       techniqueNotes:
-        'Form-sculpted poly gel overlay offering rigid strength without heat spike, filed to crisp parallel sidewalls and finished with a 1mm rosewood micro-French edge.',
+        'Form-sculpted poly gel overlay offering rigid strength without heat spike, filed to crisp parallel sidewalls and finished with a 1mm micro-French edge.',
       shades: [
-        { name: 'Natural Nude Base', hex: '#e4c7ba' },
-        { name: 'Terracotta Rosewood', hex: '#7c3f38' },
-        { name: 'Sandstone Glass', hex: '#f1e4dc' }
+        { name: 'Natural Blush Base', hex: '#F0D7DD' },
+        { name: 'Deep Plum Tip', hex: '#543448' },
+        { name: 'Rose Petal', hex: '#D99AAE' }
       ]
     },
     {
@@ -165,7 +153,7 @@ export class StudioPortfolio {
       service: 'Soft Gel Nail Extensions',
       artist: 'Sneha',
       duration: '105 min',
-      price: 2800,
+      price: 2500,
       season: 'Bridal Trousseau',
       shape: 'Classic Almond',
       image: 'images/look_bridal_pearl_set_1796897063574.jpg',
@@ -174,30 +162,30 @@ export class StudioPortfolio {
       techniqueNotes:
         'Custom-blended ivory champagne velvet shimmer cured in thin layers, accented with recessed micro-pearls encapsulated cleanly along the lunula.',
       shades: [
-        { name: 'Champagne Silk', hex: '#ebd9c8' },
-        { name: 'Ivory Veil', hex: '#f6efe8' },
-        { name: 'Freshwater Pearl', hex: '#f3ede6' }
+        { name: 'Champagne Veil', hex: '#EBD9C8' },
+        { name: 'Warm Ivory', hex: '#FFF9F5' },
+        { name: 'Gilded Pearl', hex: '#C5A46D' }
       ]
     },
     {
       id: 'espresso-glazed-chrome',
-      title: 'Espresso & Mauve Glazed Chrome',
+      title: 'Plum & Mauve Glazed Chrome',
       category: 'Chrome',
       service: 'Plain Gel Polish',
       artist: 'Riya',
-      duration: '55 min',
-      price: 1150,
-      season: 'Autumn Atelier',
+      duration: '45 min',
+      price: 850,
+      season: 'Atelier Edit',
       shape: 'Short Oval',
       image: 'images/look_chrome_glazed_set_1796897063812.jpg',
-      imageAlt: 'Espresso brown and warm mauve chrome glazed manicure on short oval nails',
-      summary: 'Rich cocoa-espresso and muted mauve tones veiled under a liquid mirror chrome finish.',
+      imageAlt: 'Deep plum and muted mauve chrome glazed manicure on short oval nails',
+      summary: 'Rich plum-cocoa and muted mauve tones veiled under a liquid mirror chrome finish.',
       techniqueNotes:
-        'Alternating tonal espresso and dusty mauve gel coats rubbed with warm bronze-silver mirror dust and double-capped for 3-week chip resistance.',
+        'Alternating tonal deep plum and dusty rose gel coats rubbed with warm mirror dust and double-capped for 3-week chip resistance.',
       shades: [
-        { name: 'Roasted Espresso', hex: '#3e2722' },
-        { name: 'Smoked Mauve', hex: '#8b6d6c' },
-        { name: 'Bronze Chrome', hex: '#a98977' }
+        { name: 'Deep Plum', hex: '#543448' },
+        { name: 'Mauve Mist', hex: '#9D7B8F' },
+        { name: 'Rose Chrome', hex: '#D99AAE' }
       ]
     },
     {
@@ -214,11 +202,11 @@ export class StudioPortfolio {
       imageAlt: 'Custom-measured reusable nail extension studio fitting',
       summary: 'Precision-measured, reusable couture nail sets crafted for travel, shoots, and weekend celebrations.',
       techniqueNotes:
-        'Each nail plate is individually sized in studio, custom-painted to match your outfit palette, and delivered in a keepsake linen case with studio-grade adhesive tabs.',
+        'Each nail plate is individually sized in studio, custom-painted to match your outfit palette, and delivered in a keepsake linen case.',
       shades: [
-        { name: 'Blush Quartz', hex: '#ebd1d0' },
-        { name: 'Satin Linen', hex: '#f3eae3' },
-        { name: 'Studio Cocoa', hex: '#6c3f1f' }
+        { name: 'Blush Quartz', hex: '#F4DDE3' },
+        { name: 'Sage Mist', hex: '#78977F' },
+        { name: 'Deep Plum', hex: '#543448' }
       ]
     }
   ];
@@ -248,7 +236,7 @@ export class StudioPortfolio {
       specialty: 'Soft gel extensions · Chrome glazes',
       bio: 'Specializes in ultra-natural apex sculpting with soak-off soft gel systems and luminous mirror chrome finishes built for long-lasting everyday comfort.',
       highlights: [
-        'Specialist in Apres-style soft gel architecture',
+        'Specialist in soft gel extension architecture',
         '98% retention rate at 3-week infill appointments',
         'Lead artist for seasonal glaze palettes'
       ],
@@ -268,44 +256,6 @@ export class StudioPortfolio {
         'Minimalist geometric & editorial design lead'
       ],
       tone: 'sage'
-    }
-  ];
-
-  protected readonly serviceMenu: ServiceMenuItem[] = [
-    {
-      name: 'Plain Gel Polish',
-      duration: '45 min',
-      price: 850,
-      description: 'Russian-inspired cuticle care, strengthening base coat, and high-gloss single-tone gel.',
-      linkedLookId: 'espresso-glazed-chrome'
-    },
-    {
-      name: 'Gel Polish with Nail Art',
-      duration: '75 min',
-      price: 1200,
-      description: 'Custom hand-painted florals, chrome accents, micro-French tips, or gold leaf artistry.',
-      linkedLookId: 'botanical-rosewater'
-    },
-    {
-      name: 'Soft Gel Nail Extensions',
-      duration: '90 min',
-      price: 2500,
-      description: 'Featherlight soak-off full-cover extensions shaped to almond, oval, or squoval silhouettes.',
-      linkedLookId: 'milky-pearl-soft-gel'
-    },
-    {
-      name: 'Poly Gel Nails',
-      duration: '90 min',
-      price: 2200,
-      description: 'Durable hybrid acrylic-gel overlay sculpted for natural strength and clean architecture.',
-      linkedLookId: 'rosewood-micro-french'
-    },
-    {
-      name: 'Temporary Nail Extensions',
-      duration: '60 min',
-      price: 1800,
-      description: 'Custom-sized reusable studio set designed for events, travel, and effortless wear.',
-      linkedLookId: 'atelier-bespoke-presson'
     }
   ];
 
@@ -421,10 +371,6 @@ export class StudioPortfolio {
     this.activeArtistId.set(null);
     this.selectedShade.set(null);
     this.activeLookId.set(lookId);
-    const look = this.looks.find((item) => item.id === lookId);
-    if (look) {
-      this.liveAnnouncement.set(`Opened look details for ${look.title}.`);
-    }
     this.focusModalCloseButton();
   }
 
@@ -444,7 +390,6 @@ export class StudioPortfolio {
     const nextLook = list[nextIndex];
     this.selectedShade.set(null);
     this.activeLookId.set(nextLook.id);
-    this.liveAnnouncement.set(`Look ${nextIndex + 1} of ${list.length}: ${nextLook.title}.`);
   }
 
   protected openArtist(artistId: string): void {
@@ -453,10 +398,6 @@ export class StudioPortfolio {
     }
     this.activeLookId.set(null);
     this.activeArtistId.set(artistId);
-    const artist = this.artists.find((item) => item.id === artistId);
-    if (artist) {
-      this.liveAnnouncement.set(`Opened artist profile for ${artist.name}.`);
-    }
     this.focusModalCloseButton();
   }
 
@@ -473,26 +414,30 @@ export class StudioPortfolio {
     return Boolean(src) && !this.failedImages()[key];
   }
 
+  protected linkedLookForService(serviceName: string): string {
+    const match = this.looks.find((l) => l.service.toLowerCase() === serviceName.toLowerCase());
+    return match?.id ?? this.looks[0].id;
+  }
+
   protected bookPortfolioLook(look: PortfolioLook): void {
     const shade = this.selectedShade();
     const shadeNote = shade ? ` · Preferred shade: ${shade}` : '';
     this.activeLookId.set(null);
     this.selectedShade.set(null);
     this.bookLook.emit({
-      service: look.service,
-      staff: look.artist,
-      amount: look.price,
+      serviceName: look.service,
+      staffName: look.artist,
       notes: `Portfolio look: ${look.title} (${look.shape})${shadeNote}`
     });
   }
 
-  protected bookServiceItem(item: ServiceMenuItem): void {
-    const linked = this.looks.find((look) => look.id === item.linkedLookId);
+  protected bookServiceItem(item: NailServiceRecord): void {
+    const linked = this.looks.find((look) => look.service.toLowerCase() === item.name.toLowerCase());
     this.bookLook.emit({
-      service: item.name,
-      staff: linked?.artist ?? 'Sneha',
-      amount: item.price,
-      notes: `Service selection from studio menu (${item.duration})`
+      serviceId: item.id,
+      serviceName: item.name,
+      staffName: linked?.artist ?? 'Sneha',
+      notes: `Service selection from studio menu (${item.durationMinutes} min)`
     });
   }
 
@@ -501,9 +446,8 @@ export class StudioPortfolio {
     const signature = this.looks.find((look) => look.artist === firstName);
     this.activeArtistId.set(null);
     this.bookLook.emit({
-      service: signature?.service ?? 'Gel Polish with Nail Art',
-      staff: firstName,
-      amount: signature?.price ?? 1200,
+      serviceName: signature?.service ?? 'Gel Polish with Nail Art',
+      staffName: firstName,
       notes: `Requested artist: ${artist.name}`
     });
   }

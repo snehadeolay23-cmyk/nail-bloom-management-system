@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+
+.mini-kpi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.mini-kpi small {
+  display: block;
+  color: #77717A;
+  font-size: 13px;
+}
+
+.mini-kpi strong {
+  color: #543448;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.kpi-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.kpi-icon.blush { color: #543448; background: #F4DDE3; }
+.kpi-icon.sage { color: #2E5238; background: #EAF2EC; }
+.kpi-icon.gold { color: #6E5120; background: #F7EEDF; }
+
+.toolbar-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbar-selects .nb-select {
+  min-width: 175px;
+}
+
+.payment-client {
+  display: grid;
+  gap: 2px;
+}
+
+.payment-client strong {
+  color: #543448;
+  font-size: 14px;
+}
+
+.payment-client small {
+  color: #77717A;
+  font-size: 12px;
+}
+
+.paid-text {
+  color: #2E5238;
+}
+
+.row-actions,
+.mobile-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.payment-dialog {
+  width: min(100%, 520px);
+}
+
+.dialog-sub {
+  margin: 4px 0 0;
+  color: #77717A;
+  font-size: 13px;
+}
+
+.payment-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid #F3E9EC;
+  border-radius: 12px;
+  background: #FFF9F5;
+}
+
+.payment-summary-strip small {
+  display: block;
+  color: #77717A;
+  font-size: 12px;
+}
+
+.payment-summary-strip strong {
+  color: #543448;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 18px;
+}
+
+.field-spacer {
+  margin-top: 14px;
+}

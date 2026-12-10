@@ -167,8 +167,30 @@
   accent-color: #543448;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
+  .staff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .toolbar-selects {
+    width: 100%;
+  }
+  .toolbar-selects > label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .toolbar-selects .nb-select {
+    min-width: 0;
+  }
+  .staff-section {
+    padding: 16px;
+  }
   .staff-grid {
     grid-template-columns: 1fr;
+  }
+  .staff-meta {
+    flex-wrap: wrap;
   }
 }

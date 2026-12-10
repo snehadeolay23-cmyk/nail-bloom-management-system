@@ -1,1 +1,1 @@
-{"version":"4.1.12","results":[["frontend:src/app/components/appointment-management/appointment-management.spec.ts",{"duration":622.7086370000002,"failed":false}],["frontend:src/app/app.spec.ts",{"duration":592.8948580000001,"failed":false}]]}
+{"version":"4.1.12","results":[["frontend:src/app/components/appointment-management/appointment-management.spec.ts",{"duration":768.3581089999998,"failed":false}],["frontend:src/app/app.spec.ts",{"duration":674.750532,"failed":false}]]}

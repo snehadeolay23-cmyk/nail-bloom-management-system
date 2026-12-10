@@ -96,3 +96,17 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+@media (max-width: 600px) {
+  .stat-card {
+    min-height: 118px;
+    padding: 16px;
+  }
+  .stat-value {
+    margin: 10px 0 8px;
+    font-size: 24px;
+  }
+  .stat-bottomline {
+    flex-wrap: wrap;
+  }
+}

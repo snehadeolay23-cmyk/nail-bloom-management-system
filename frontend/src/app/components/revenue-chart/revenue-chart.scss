@@ -175,3 +175,20 @@
   color: #77717A;
   text-align: center;
 }
+
+@media (max-width: 600px) {
+  .card {
+    padding: 16px;
+  }
+  .card-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .range-button {
+    min-height: 42px;
+    justify-content: space-between;
+  }
+  .revenue-total strong {
+    font-size: 24px;
+  }
+}

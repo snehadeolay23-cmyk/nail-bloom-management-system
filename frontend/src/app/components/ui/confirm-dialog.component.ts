@@ -70,6 +70,15 @@ import { LucideIcon } from './lucide-icon.component';
       justify-content: center;
       gap: 12px;
     }
+    @media (max-width: 600px) {
+      .nb-confirm-dialog {
+        padding: 22px 16px;
+      }
+      .nb-dialog-actions.center {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+    }
   `]
 })
 export class ConfirmDialog {

@@ -159,12 +159,58 @@
 
 .duration-price-preview {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin-top: 14px;
   padding: 10px 14px;
   border-radius: 10px;
   background: #FAF0F3;
   color: #543448;
   font-size: 13px;
+}
+
+@media (max-width: 1024px) {
+  .filters {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .toolbar-left,
+  .view-switch,
+  .filters {
+    width: 100%;
+  }
+  .view-switch button {
+    flex: 1;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .filters > label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .filters .nb-select {
+    min-width: 0;
+  }
+  .date-input {
+    width: 100%;
+  }
+  .mobile-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .calendar-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .calendar-month-title {
+    min-width: 0;
+    font-size: 15px;
+  }
+  .client-mode-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }

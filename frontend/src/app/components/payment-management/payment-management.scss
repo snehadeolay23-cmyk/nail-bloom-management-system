@@ -105,3 +105,26 @@
 .field-spacer {
   margin-top: 14px;
 }
+
+@media (max-width: 760px) {
+  .toolbar-selects {
+    width: 100%;
+  }
+  .toolbar-selects > label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .toolbar-selects .nb-select {
+    min-width: 0;
+  }
+  .mobile-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 540px) {
+  .payment-summary-strip {
+    grid-template-columns: 1fr;
+  }
+}

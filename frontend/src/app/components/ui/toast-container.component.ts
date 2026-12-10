@@ -72,6 +72,14 @@ import { LucideIcon } from './lucide-icon.component';
       cursor: pointer;
     }
     .toast-dismiss:hover { background: #F4DDE3; color: #543448; }
+    @media (max-width: 900px) {
+      .toast-stack {
+        bottom: 84px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+      }
+    }
   `]
 })
 export class ToastContainer {

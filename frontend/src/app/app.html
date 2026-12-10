@@ -403,4 +403,52 @@
   </main>
 </div>
 
+<nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+  <button
+    type="button"
+    class="mobile-nav-btn"
+    [class.active]="activeSection() === 'Overview'"
+    (click)="navigateTo('Overview')"
+  >
+    <app-lucide-icon name="layout-dashboard" [size]="20" />
+    <span>Home</span>
+  </button>
+  <button
+    type="button"
+    class="mobile-nav-btn"
+    [class.active]="activeSection() === 'Appointments' || activeSection() === 'Calendar'"
+    (click)="navigateTo('Appointments')"
+  >
+    <app-lucide-icon name="calendar-days" [size]="20" />
+    <span>Bookings</span>
+  </button>
+  <button
+    type="button"
+    class="mobile-nav-btn"
+    [class.active]="activeSection() === 'Customers'"
+    (click)="navigateTo('Customers')"
+  >
+    <app-lucide-icon name="users" [size]="20" />
+    <span>Clients</span>
+  </button>
+  <button
+    type="button"
+    class="mobile-nav-btn"
+    [class.active]="activeSection() === 'Services'"
+    (click)="navigateTo('Services')"
+  >
+    <app-lucide-icon name="hand" [size]="20" />
+    <span>Services</span>
+  </button>
+  <button
+    type="button"
+    class="mobile-nav-btn"
+    [class.active]="activeSection() === 'Portfolio'"
+    (click)="navigateTo('Portfolio')"
+  >
+    <app-lucide-icon name="sparkles" [size]="20" />
+    <span>Lookbook</span>
+  </button>
+</nav>
+
 <app-toast-container />

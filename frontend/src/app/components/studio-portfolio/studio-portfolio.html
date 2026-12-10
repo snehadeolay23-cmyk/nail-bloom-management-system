@@ -211,23 +211,27 @@
             </div>
           </div>
           <div class="service-actions">
-            <span class="service-meta">{{ item.durationMinutes }} min</span>
-            <strong class="price-figure">₹{{ item.price.toLocaleString('en-IN') }}</strong>
-            <button
-              class="nb-btn nb-btn-secondary nb-btn-sm"
-              type="button"
-              (click)="openLook(linkedLookForService(item.name))"
-            >
-              Preview look
-            </button>
-            <button
-              class="nb-btn nb-btn-primary nb-btn-sm"
-              type="button"
-              (click)="bookServiceItem(item)"
-            >
-              <app-lucide-icon name="calendar-plus" [size]="15" />
-              <span>Book service</span>
-            </button>
+            <div class="service-price-meta">
+              <span class="service-meta">{{ item.durationMinutes }} min</span>
+              <strong class="price-figure">₹{{ item.price.toLocaleString('en-IN') }}</strong>
+            </div>
+            <div class="service-cta-group">
+              <button
+                class="nb-btn nb-btn-secondary nb-btn-sm"
+                type="button"
+                (click)="openLook(linkedLookForService(item.name))"
+              >
+                Preview look
+              </button>
+              <button
+                class="nb-btn nb-btn-primary nb-btn-sm"
+                type="button"
+                (click)="bookServiceItem(item)"
+              >
+                <app-lucide-icon name="calendar-plus" [size]="15" />
+                <span>Book service</span>
+              </button>
+            </div>
           </div>
         </div>
       } @empty {

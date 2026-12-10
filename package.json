@@ -1,0 +1,19 @@
+{
+  "name": "nail-bloom-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "build:frontend": "npm run build --workspace=frontend",
+    "build": "npm run build:frontend",
+    "dev": "npm run build:frontend && node server.js",
+    "start": "node server.js",
+    "lint": "npx tsc -p frontend/tsconfig.app.json --noEmit && node --check server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

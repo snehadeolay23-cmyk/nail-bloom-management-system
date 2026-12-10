@@ -1,0 +1,389 @@
+<div class="portfolio-page">
+  <p class="visually-hidden" role="status" aria-live="polite">{{ liveAnnouncement() }}</p>
+
+  <section class="hero-split" aria-label="Nail Bloom studio portfolio hero">
+    <div class="hero-copy">
+      <p class="hero-kicker">Indiranagar Studio · Bengaluru</p>
+      <h1>Curated nail artistry, sculpted for everyday elegance.</h1>
+      <p class="hero-lead">
+        Explore Nail Bloom by Sneha Deolay’s signature gel collections, botanical hand-painted sets,
+        and bespoke bridal manicures. Select any look to inspect shade notes, artist credits, and book your visit.
+      </p>
+      <div class="hero-actions">
+        <button class="primary-button" type="button" (click)="scrollToSection('lookbook-grid')">
+          Explore lookbook
+        </button>
+        <button class="ghost-link" type="button" (click)="openDashboard.emit()">
+          Open studio dashboard <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+
+    <button
+      class="hero-visual"
+      type="button"
+      aria-label="Inspect featured look Rosewater Botanical and Gold Leaf by Sneha Deolay"
+      (click)="openLook('botanical-rosewater')"
+    >
+      <div class="media-frame hero-frame">
+        @if (isImageAvailable('hero', heroImage)) {
+          <img
+            [src]="heroImage"
+            alt="Nail Bloom studio travertine table featuring botanical gel nail art"
+            referrerPolicy="no-referrer"
+            (error)="markImageFailed('hero')"
+          />
+        } @else {
+          <div class="media-fallback">
+            <span>Nail Bloom Atelier</span>
+            <small>Signature Botanical Gel Art</small>
+          </div>
+        }
+        <div class="hero-scrim">
+          <span>Featured Look · Sneha Deolay</span>
+          <strong>Rosewater Botanical &amp; Gold Leaf</strong>
+        </div>
+      </div>
+    </button>
+  </section>
+
+  <section class="metrics-strip" aria-label="Studio portfolio highlights">
+    @for (metric of studioMetrics; track metric.label) {
+      <div class="metric-cell">
+        <strong>{{ metric.value }}</strong>
+        <span>{{ metric.label }}</span>
+      </div>
+    }
+  </section>
+
+  <div class="editorial-ribbon" aria-hidden="true">
+    <div class="ribbon-track">
+      <span>Botanical Gel Art · Soft Gel Extensions · Sculpted Poly Gel · Bridal &amp; Pearl Sets · Glazed Chrome · Bespoke Couture</span>
+      <span>Botanical Gel Art · Soft Gel Extensions · Sculpted Poly Gel · Bridal &amp; Pearl Sets · Glazed Chrome · Bespoke Couture</span>
+    </div>
+  </div>
+
+  <section class="lookbook-section" id="lookbook-grid" aria-labelledby="lookbook-heading">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Selected Works · 2026 Collection</p>
+        <h2 id="lookbook-heading">Signature Nail Art Lookbook</h2>
+      </div>
+
+      <div class="lookbook-controls">
+        <label class="portfolio-search">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8" /><path d="m13.2 13.2 4 4" /></svg>
+          <input
+            type="search"
+            placeholder="Search looks, shades, or artists"
+            aria-label="Search portfolio looks"
+            [value]="searchQuery()"
+            (input)="updateSearch($event)"
+          />
+        </label>
+
+        <div class="filter-bar" role="group" aria-label="Filter portfolio by category">
+          @for (category of categories; track category) {
+            <button
+              type="button"
+              [class.active]="selectedCategory() === category"
+              [attr.aria-pressed]="selectedCategory() === category"
+              (click)="selectCategory(category)"
+            >
+              {{ category }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="bento-grid">
+      @for (look of filteredLooks(); track look.id; let idx = $index) {
+        <article
+          class="look-card"
+          [class.featured-card]="selectedCategory() === 'All Works' && !searchQuery().trim() && idx === 0"
+        >
+          <button
+            class="look-trigger"
+            type="button"
+            [attr.aria-label]="'Inspect ' + look.title + ' by ' + look.artist + ', ' + look.duration + ', ₹' + look.price"
+            (click)="openLook(look.id)"
+          >
+            <div class="media-frame card-media">
+              @if (isImageAvailable(look.id, look.image)) {
+                <img
+                  [src]="look.image"
+                  [alt]="look.imageAlt"
+                  referrerPolicy="no-referrer"
+                  (error)="markImageFailed(look.id)"
+                />
+              } @else {
+                <div class="media-fallback typographic-plate">
+                  <span class="plate-index">0{{ idx + 1 }}</span>
+                  <strong>{{ look.title }}</strong>
+                  <small>{{ look.shape }} · {{ look.duration }}</small>
+                </div>
+              }
+            </div>
+
+            <div class="look-body">
+              <div class="look-meta">
+                <span>{{ look.category }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ look.duration }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ look.artist }}</span>
+              </div>
+              <div class="look-title-row">
+                <h3>{{ look.title }}</h3>
+                <strong class="price-figure">₹{{ look.price.toLocaleString('en-IN') }}</strong>
+              </div>
+              <p>{{ look.summary }}</p>
+              <span class="inspect-cue">Inspect set &amp; shades <span aria-hidden="true">→</span></span>
+            </div>
+          </button>
+        </article>
+      } @empty {
+        <div class="lookbook-empty">
+          <p>No looks match "{{ searchQuery() }}" in {{ selectedCategory() }}.</p>
+          <button class="outline-button" type="button" (click)="resetLookbookFilters()">Reset filters</button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="artists-section" id="studio-artists" aria-labelledby="artists-heading">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Studio Collective</p>
+        <h2 id="artists-heading">Meet the Resident Artists</h2>
+      </div>
+      <p class="section-note">Select an artist to view their craft profile, highlights, and signature sets.</p>
+    </div>
+
+    <div class="artists-grid">
+      @for (artist of artists; track artist.id) {
+        <button
+          class="artist-card"
+          type="button"
+          [attr.aria-label]="'Open profile for ' + artist.name + ', ' + artist.role"
+          (click)="openArtist(artist.id)"
+        >
+          <div class="artist-top">
+            <span [class]="'artist-monogram ' + artist.tone" aria-hidden="true">{{ artist.initials }}</span>
+            <div class="artist-heading">
+              <h3>{{ artist.name }}</h3>
+              <p class="artist-meta">{{ artist.role }} · {{ artist.experience }}</p>
+            </div>
+          </div>
+          <p class="artist-specialty">{{ artist.specialty }}</p>
+          <span class="inspect-cue">View portfolio &amp; bio <span aria-hidden="true">→</span></span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="services-section" id="studio-services" aria-labelledby="services-heading">
+    <div class="section-header">
+      <div>
+        <p class="section-kicker">Studio Menu &amp; Pricing</p>
+        <h2 id="services-heading">Core Nail Services</h2>
+      </div>
+      <p class="section-note">Preview a matching look or jump directly to booking any service.</p>
+    </div>
+
+    <div class="services-list">
+      @for (item of serviceMenu; track item.name; let i = $index) {
+        <div class="service-row">
+          <div class="service-info">
+            <span class="service-index" aria-hidden="true">0{{ i + 1 }}</span>
+            <div>
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.description }}</p>
+            </div>
+          </div>
+          <div class="service-actions">
+            <span class="service-meta">{{ item.duration }}</span>
+            <strong class="price-figure">₹{{ item.price.toLocaleString('en-IN') }}</strong>
+            <button
+              class="outline-button"
+              type="button"
+              [attr.aria-label]="'Preview look for ' + item.name"
+              (click)="openLook(item.linkedLookId)"
+            >
+              Preview look
+            </button>
+            <button
+              class="primary-button compact-btn"
+              type="button"
+              [attr.aria-label]="'Book ' + item.name + ' for ₹' + item.price"
+              (click)="bookServiceItem(item)"
+            >
+              Book service
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span>© 2026 Nail Bloom by Sneha Deolay · Indiranagar, Bengaluru</span>
+    <span>Crafted for clean nail care &amp; bespoke artistry</span>
+  </footer>
+</div>
+
+@if (activeLook(); as look) {
+  <div class="lightbox-backdrop" (click)="closeLook()">
+    <section
+      class="lightbox-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+      aria-describedby="lightbox-summary"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="lightbox-close" type="button" aria-label="Close look preview" (click)="closeLook()">×</button>
+
+      <div class="lightbox-media">
+        @if (isImageAvailable('modal-' + look.id, look.image)) {
+          <img
+            [src]="look.image"
+            [alt]="look.imageAlt"
+            referrerPolicy="no-referrer"
+            (error)="markImageFailed('modal-' + look.id)"
+          />
+        } @else {
+          <div class="media-fallback modal-plate">
+            <span>{{ look.category }}</span>
+            <strong>{{ look.title }}</strong>
+            <small>{{ look.shape }} · {{ look.duration }}</small>
+          </div>
+        }
+        <div class="lightbox-nav">
+          <button type="button" aria-label="Previous look" (click)="stepLook(-1)">‹ Previous</button>
+          @if (activeLookPosition(); as pos) {
+            <span class="slide-counter" aria-live="polite">{{ pos.index }} / {{ pos.total }}</span>
+          }
+          <button type="button" aria-label="Next look" (click)="stepLook(1)">Next ›</button>
+        </div>
+      </div>
+
+      <div class="lightbox-details">
+        <p class="modal-kicker">{{ look.category }} · {{ look.season }}</p>
+        <h2 id="lightbox-title">{{ look.title }}</h2>
+        <p class="modal-summary" id="lightbox-summary">{{ look.summary }}</p>
+
+        <dl class="spec-grid">
+          <div>
+            <dt>Service</dt>
+            <dd>{{ look.service }}</dd>
+          </div>
+          <div>
+            <dt>Lead Artist</dt>
+            <dd>{{ look.artist }}</dd>
+          </div>
+          <div>
+            <dt>Silhouette</dt>
+            <dd>{{ look.shape }}</dd>
+          </div>
+          <div>
+            <dt>Duration &amp; Rate</dt>
+            <dd class="price-figure">{{ look.duration }} · ₹{{ look.price.toLocaleString('en-IN') }}</dd>
+          </div>
+        </dl>
+
+        <div class="technique-block">
+          <h3>Technique Notes</h3>
+          <p>{{ look.techniqueNotes }}</p>
+        </div>
+
+        <div class="shades-block">
+          <h3>Shade Palette <span class="shade-hint">(Select to include in booking)</span></h3>
+          <div class="swatch-list" role="group" aria-label="Select preferred shade">
+            @for (shade of look.shades; track shade.name) {
+              <button
+                type="button"
+                class="swatch-item"
+                [class.selected]="selectedShade() === shade.name"
+                [attr.aria-pressed]="selectedShade() === shade.name"
+                (click)="toggleShade(shade.name)"
+              >
+                <span class="swatch-color" [style.background]="shade.hex" aria-hidden="true"></span>
+                <span>{{ shade.name }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <span class="keyboard-hint">Use ← / → to browse · Esc to close</span>
+          <button class="outline-button" type="button" (click)="closeLook()">Close</button>
+          <button class="primary-button" type="button" (click)="bookPortfolioLook(look)">
+            Book this look
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+@if (activeArtist(); as artist) {
+  <div class="lightbox-backdrop" (click)="closeArtist()">
+    <section
+      class="artist-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="artist-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="lightbox-close" type="button" aria-label="Close artist profile" (click)="closeArtist()">×</button>
+
+      <div class="artist-modal-header">
+        <span [class]="'artist-monogram large ' + artist.tone" aria-hidden="true">{{ artist.initials }}</span>
+        <div>
+          <p class="modal-kicker">{{ artist.role }} · {{ artist.experience }}</p>
+          <h2 id="artist-modal-title">{{ artist.name }}</h2>
+          <p class="artist-modal-specialty">{{ artist.specialty }}</p>
+        </div>
+      </div>
+
+      <p class="artist-bio">{{ artist.bio }}</p>
+
+      <div class="artist-highlights">
+        <h3>Studio Highlights</h3>
+        <ul>
+          @for (highlight of artist.highlights; track highlight) {
+            <li>{{ highlight }}</li>
+          }
+        </ul>
+      </div>
+
+      <div class="artist-works">
+        <h3>Signature Works</h3>
+        <div class="mini-works-grid">
+          @for (work of activeArtistLooks(); track work.id) {
+            <button class="mini-work-card" type="button" (click)="openLook(work.id)">
+              @if (isImageAvailable('artist-' + work.id, work.image)) {
+                <img [src]="work.image" [alt]="work.imageAlt" referrerPolicy="no-referrer" (error)="markImageFailed('artist-' + work.id)" />
+              } @else {
+                <div class="mini-work-fallback" aria-hidden="true">{{ work.category }}</div>
+              }
+              <span>
+                <strong>{{ work.title }}</strong>
+                <small>{{ work.duration }} · ₹{{ work.price.toLocaleString('en-IN') }}</small>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="outline-button" type="button" (click)="closeArtist()">Close</button>
+        <button class="primary-button" type="button" (click)="bookWithArtist(artist)">
+          Book with {{ artist.name.split(' ')[0] }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

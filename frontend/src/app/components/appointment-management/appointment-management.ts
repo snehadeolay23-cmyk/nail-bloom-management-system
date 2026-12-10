@@ -1,5 +1,6 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { PortfolioBookingPreset } from '../studio-portfolio/studio-portfolio';
 
 type AppointmentStatus = 'Pending' | 'Confirmed' | 'In progress' | 'Completed' | 'Cancelled';
 type AppointmentView = 'list' | 'calendar';
@@ -54,6 +55,8 @@ const offsetDate = (offset: number): string => {
 })
 export class AppointmentManagement {
   readonly initialView = input<AppointmentView>('list');
+  readonly prefillBooking = input<PortfolioBookingPreset | null>(null);
+  readonly prefillConsumed = output<void>();
 
   protected readonly view = signal<AppointmentView>('list');
   protected readonly message = signal<UserMessage | null>(null);
@@ -174,6 +177,35 @@ export class AppointmentManagement {
 
   constructor() {
     effect(() => this.view.set(this.initialView()));
+    effect(() => {
+      const preset = this.prefillBooking();
+      if (!preset) return;
+      this.editingAppointmentId = null;
+      this.dialogMode.set('create');
+      this.appointmentForm.reset({
+        client: '',
+        email: '',
+        phone: '',
+        service: preset.service,
+        date: this.today,
+        time: '15:00',
+        staff: preset.staff,
+        amount: preset.amount,
+        notes: preset.notes
+      });
+      this.message.set(null);
+      this.dialogOpen.set(true);
+      this.prefillConsumed.emit();
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  protected handleEscape(): void {
+    if (this.cancelTarget()) {
+      this.closeCancellation();
+    } else if (this.dialogOpen()) {
+      this.closeDialog();
+    }
   }
 
   protected setSearch(event: Event): void {

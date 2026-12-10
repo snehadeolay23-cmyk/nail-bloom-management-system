@@ -38,7 +38,12 @@
   <p class="nav-label management-label">MANAGEMENT</p>
   <nav class="navigation">
     @for (item of management; track item.label) {
-      <button class="nav-item" type="button" (click)="onNavigate()">
+      <button
+        class="nav-item"
+        [class.active]="activeItem() === item.label"
+        type="button"
+        (click)="onNavigate(item.label)"
+      >
         <span class="nav-icon" aria-hidden="true">{{ item.icon }}</span>
         <span>{{ item.label }}</span>
       </button>
@@ -50,7 +55,7 @@
     <span class="help-sparkle" aria-hidden="true">✦</span>
     <strong>Need a little help?</strong>
     <p>We’re here to help your business bloom.</p>
-    <button type="button">Visit help center <span aria-hidden="true">→</span></button>
+    <button type="button" (click)="onNavigate('Portfolio')">Explore portfolio <span aria-hidden="true">→</span></button>
   </div>
   <div class="sidebar-profile">
     <span class="profile-avatar">SD</span>

@@ -13,6 +13,7 @@ export class AdminSidebar {
   readonly navigateTo = output<string>();
 
   protected readonly navigation = [
+    { label: 'Portfolio', icon: '✦' },
     { label: 'Overview', icon: '⌂' },
     { label: 'Appointments', icon: '▦' },
     { label: 'Customers', icon: '♧' },
